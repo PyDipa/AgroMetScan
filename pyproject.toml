@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arsial"
+version = "0.1.0"
+description = "A Python package to manage and valorize data from ARSIAL agrometeorological stations (Lazio, Italy)"
+authors = [
+  { name = "Arianna Di Paola" },
+]
+maintainers = [
+  { name = "Arianna Di Paola", email = "arianna.dipaola@cnr.it" }
+]
+readme = "README.md"
+requires-python = ">=3.10"
+# license: da definire (controllare la policy dell'ente). Quando deciso, con
+# setuptools>=77 aggiungere es.:  license = "MIT"
+
+# Solo le librerie che il codice importa davvero.
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.2,<3",
+  "matplotlib>=3.8",
+  "xarray>=2023.1",
+  "netCDF4>=1.6",
+  "cartopy>=0.22",
+  # "droughtscan @ git+https://github.com/<utente>/<repo>.git",  # da completare
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+analysis = [
+  "scipy>=1.11",
+  "statsmodels",
+  "scikit-learn>=1.3",
+  "geopandas>=1.0",
+  "regionmask>=0.11",
+  "cmcrameri>=1.4",
+]
+gui = ["PyQt6>=6.5"]
+html = ["pyyaml>=6.0", "jinja2>=3.1", "plotly>=5.20"]
+
+#[project.urls]
+#Homepage = "https://github.com/PyDipa/ARSIAL"
+#Repository = "https://github.com/PyDipa/ARSIAL"
+#Documentation = "https://github.com/PyDipa/ARSIAL#readme"
+
+[tool.setuptools.package-data]
+"arsial.utils" = ["*.mplstyle"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["arsial*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
