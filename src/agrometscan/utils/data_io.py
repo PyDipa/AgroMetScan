@@ -1,0 +1,289 @@
+"""Percorsi, import dei grezzi Arsial e caricamento dei cubi annuali.
+
+Flusso tipico:
+    ars.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/cubi")  # una volta sola
+    ars.setup_data()         # legge i grezzi di tutti gli anni e scrive i meteo_<anno>.nc
+    cubo = ars.carica_cubo()   # legge i .nc e li unisce in un Cubo
+"""
+import datetime as dt
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import xarray as xr
+
+from ..catalog import VARIABILI_CUBO
+from ..core import Cubo
+from .hourly_index import eto_fao56_oraria
+
+_FWF_WIDTHS = [5, 4, 12, 10, 2]
+_FWF_NAMES  = ["cod_st", "var", "timestamp", "misura", "flag"]
+_ENC        = "ISO-8859-1"
+
+# config.json sta accanto a questo file
+
+# import arsial.utils.data_io as dio
+# _CONFIG_FILE = Path(dio._CONFIG_FILE)
+_CONFIG_FILE = Path(__file__).parent / "config.json"
+
+
+# ======================================================================
+# PERCORSI
+# ======================================================================
+
+def leggi_percorsi() -> dict:
+    """
+    legge config.json ogni volta che serve
+    serve in importa_anno, setup_data, carica_cubo etc
+    Restituisce dizionario {'grezzi': Path|None, 'dati': Path} letti da config.json."""
+    cfg = {"grezzi": None, "dati": None}
+    if _CONFIG_FILE.exists():
+        cfg.update(json.loads(_CONFIG_FILE.read_text()))
+
+    dati = cfg["dati"] or str(_CONFIG_FILE.parent / "data")
+    return {
+        "grezzi": Path(cfg["grezzi"]).expanduser() if cfg["grezzi"] else None,
+        "dati":   Path(dati).expanduser(),
+    }
+
+
+def imposta_percorsi(grezzi=None, dati=None) -> dict:
+    """scrive config.json e crea la cartella dei dati
+    Usato una sola volta all'inizio di tutto
+
+    grezzi : cartella con sottocartelle per anno (es. /dati/arsial/ con dentro 2020/, 2021/, ...)
+    dati   : cartella dove scrivere i cubi .nc (viene creata se non esiste)
+    """
+    if grezzi is None and dati is None:
+        raise ValueError("Indicare almeno grezzi= o dati=")
+
+    # parto dai percorsi gia' salvati per non cancellarli
+    cfg = {k: str(v) if v else None for k, v in leggi_percorsi().items()}
+    if grezzi is not None:
+        cfg["grezzi"] = str(Path(grezzi).expanduser().resolve())
+    if dati is not None:
+        cfg["dati"] = str(Path(dati).expanduser().resolve())
+    # crea config.json se non esiste; riscritto ad ogni chiamata.
+    _CONFIG_FILE.write_text(json.dumps(cfg, indent=2))
+
+    percorsi = leggi_percorsi()
+    percorsi["dati"].mkdir(parents=True, exist_ok=True)
+    return percorsi
+
+
+# ======================================================================
+# IMPORT DI UN ANNO DAI GREZZI
+# ======================================================================
+
+def importa_anno(anno, dir_grezzi=None, dir_dati=None) -> Path:
+    """Legge i grezzi di un anno e scrive dir_dati/meteo_<anno>.nc.
+
+    Sovrascrive sempre il .nc se gia' esiste.
+
+    dir_grezzi : cartella radice dei grezzi (default da leggi_percorsi)
+    dir_dati   : cartella dove scrivere il .nc (default da leggi_percorsi)
+    """
+    percorsi   = leggi_percorsi()
+    dir_grezzi = Path(dir_grezzi) if dir_grezzi is not None else percorsi["grezzi"]
+    dir_dati   = Path(dir_dati)   if dir_dati   is not None else percorsi["dati"]
+
+    if dir_grezzi is None:
+        raise ValueError("Percorso grezzi non impostato: usa imposta_percorsi(grezzi=...)")
+    path = dir_grezzi / str(anno)
+    if not path.is_dir():
+        raise FileNotFoundError(f"Cartella grezzi non trovata: {path}")
+    dir_dati.mkdir(parents=True, exist_ok=True)
+
+    # ==================================================================
+    # LETTURA METADATA
+    gran_file = sorted(path.glob("MASE_L1_GRAN_*.csv"))[-1]
+    siti_file = sorted(path.glob("MASE_L1_SITI_*.csv"))[-1]
+    gran = pd.read_csv(gran_file, encoding=_ENC, delimiter=";")
+    siti = pd.read_csv(siti_file, encoding=_ENC, delimiter=";")
+
+    # dizionario codice variabile (4 caratteri) - nome variabile, solo quelle del catalogo
+    gran["Codice"] = gran["Codice"].astype(str).str.zfill(4)
+    gran_sel = gran[gran["Descrizione grandezza"].isin(VARIABILI_CUBO)]
+    var_map = dict(zip(gran_sel["Codice"], gran_sel["Descrizione grandezza"]))
+
+    # ==================================================================
+    # IMPORT DI TUTTI I FILE COI DATI DELL'ANNO
+    all_df = []
+    for file in sorted(path.glob("*.txt")):
+        df = pd.read_fwf(file, widths=_FWF_WIDTHS, names=_FWF_NAMES, dtype=str)
+
+        # in Arsial il timestamp e' la FINE dell'ora: sposto di -1 h per avere l'INIZIO
+        df["timestamp"] = pd.to_datetime(df["timestamp"], format="%Y%m%d%H%M") - pd.Timedelta(hours=1)
+        df["misura"]    = pd.to_numeric(df["misura"].str.strip().str.replace(",", ".", regex=False),
+                                        errors="coerce")
+        df["cod_st"]    = df["cod_st"].str.strip().astype(int)
+        df["var"]       = df["var"].str.zfill(4)
+
+        df = df[df["var"].isin(var_map.keys())]
+        all_df.append(df)
+
+    master = pd.concat(all_df, ignore_index=True)
+    master["var_name"] = master["var"].map(var_map)
+
+    # ==================================================================
+    # CHECK FLAG: flag 00 = ok, altrimenti (99) il dato non c'e'.
+    # Qui verifico che dove il flag non e' 00 la misura sia davvero vuota.
+    non_ok   = master[master["flag"] != "00"]
+    con_dato = non_ok[non_ok["misura"].notna()]
+    if con_dato.empty:
+        print(f"{anno}: check flag ok -> {len(non_ok)} record con flag 99, tutti senza dato")
+    else:
+        print(f"{anno}: ATTENZIONE {len(con_dato)} record con flag 99 MA con dato. Per stazione:")
+        print(con_dato.groupby("cod_st").size().to_string())
+
+    # ==================================================================
+    # assi del cubo: tempo orario regolare, stazioni trovate, variabili del catalogo
+    tempi     = pd.date_range(master["timestamp"].min(), master["timestamp"].max(), freq="h")
+    stazioni  = np.sort(master["cod_st"].unique())
+    variabili = VARIABILI_CUBO
+
+    # pre-allocazione del CUBO
+    cubo = np.full((len(tempi), len(variabili), len(stazioni)), np.nan, dtype=np.float32)
+
+    # traslo tempi, stazione id e variabili su indici incrementali da 0
+    time_idx    = {t: i for i, t in enumerate(tempi)}
+    station_idx = {s: i for i, s in enumerate(stazioni)}
+    var_idx     = {v: i for i, v in enumerate(variabili)}
+
+    t = master["timestamp"].map(time_idx).to_numpy()
+    v = master["var_name"].map(var_idx).to_numpy()
+    s = master["cod_st"].map(station_idx).to_numpy()
+
+    cubo[t, v, s] = master["misura"].to_numpy()
+
+    # ==================================================================
+    # metadati stazioni allineati all'asse stazioni del cubo
+    def _num(x):  # '13,21003' -> 13.21003
+        return pd.to_numeric(x.astype(str).str.replace(",", ".", regex=False), errors="coerce")
+
+    m = siti.drop_duplicates("Cod.Stazione").set_index("Cod.Stazione").reindex(stazioni)
+    lat  = _num(m["Latitudine SD"]).to_numpy()
+    lon  = _num(m["Longitudine SD"]).to_numpy()
+    alt  = _num(m["Altitudine"]).to_numpy()
+    prov = m["Provincia"].fillna("").astype(str).to_numpy()
+
+    # ==================================================================
+    # ETo FAO56 oraria: variabile derivata, calcolata sul cubo appena riempito
+    cubo_tmp = Cubo(cubo, tempi, variabili, stazioni, meta={"lat": lat, "lon": lon, "alt": alt})
+    cubo[:, var_idx["ETo FAO56"], :] = eto_fao56_oraria(cubo_tmp)[0]
+
+    # ==================================================================
+    # scrittura del NetCDF (nomi interni del file: time, variable, station, value)
+    ds = xr.Dataset(
+        {"value": (("time", "variable", "station"), cubo)},
+        coords={"time": tempi, "variable": variabili, "station": stazioni,
+                "lat": ("station", lat), "lon": ("station", lon),
+                "alt": ("station", alt), "province": ("station", prov)},
+        attrs={"year": int(anno), "stamp": "start",
+               "created": dt.datetime.now().isoformat(timespec="seconds")},
+    )
+    finale = dir_dati / f"meteo_{anno}.nc"
+    ds.to_netcdf(finale, encoding={"value": {"zlib": True}})
+    return finale
+
+
+# ======================================================================
+# SETUP INIZIALE: importa tutti gli anni dai grezzi
+# ======================================================================
+
+def setup_data(dir_grezzi=None, dir_dati=None, anni=None, sovrascrivi=False) -> list:
+    """Importa i grezzi e scrive i meteo_<anno>.nc in dir_dati.
+
+    anni        : anni da importare (default: tutti quelli trovati in dir_grezzi).
+                  Gli anni indicati esplicitamente vengono sempre rifatti: serve per
+                  aggiornare l'anno in corso, es. setup_data(anni=[2026])
+    sovrascrivi : False (default) salta gli anni con il .nc gia' presente;
+                  True rifa' tutto da zero (es. dopo aver cambiato il codice di import)
+
+    Restituisce la lista degli anni processati.
+    """
+    percorsi   = leggi_percorsi()
+    dir_grezzi = Path(dir_grezzi) if dir_grezzi is not None else percorsi["grezzi"]
+    dir_dati   = Path(dir_dati)   if dir_dati   is not None else percorsi["dati"]
+    if dir_grezzi is None:
+        raise ValueError("Percorso grezzi non impostato: usa imposta_percorsi(grezzi=...)")
+
+    if anni is not None:
+        anni, sovrascrivi = sorted(anni), True
+    else:
+        anni = sorted(int(d.name) for d in dir_grezzi.iterdir() if d.is_dir() and d.name.isdigit())
+        if not anni:
+            raise FileNotFoundError(f"Nessuna sottocartella anno trovata in {dir_grezzi}")
+
+    fatti = []
+    for anno in anni:
+        if not sovrascrivi and (dir_dati / f"meteo_{anno}.nc").exists():
+            print(f"{anno}: gia' presente, salto")
+            continue
+        print(f"{anno}...", flush=True)
+        importa_anno(anno, dir_grezzi=dir_grezzi, dir_dati=dir_dati)
+        fatti.append(anno)
+    return fatti
+
+
+# ======================================================================
+# CARICAMENTO DEI CUBI GIA' PRONTI
+# ======================================================================
+
+def anni_disponibili(dir_dati=None) -> list:
+    """Lista degli anni per cui esiste gia' un .nc in dir_dati."""
+    dir_dati = Path(dir_dati) if dir_dati is not None else leggi_percorsi()["dati"]
+    return sorted(int(f.stem.split("_")[1]) for f in dir_dati.glob("meteo_*.nc"))
+
+
+def carica_cubo(anni=None, dir_dati=None) -> Cubo:
+    """Legge i .nc gia' pronti e li unisce in un unico Cubo.
+
+    anni     : lista di anni da caricare (default: tutti i .nc presenti)
+    dir_dati : cartella dei .nc (default da leggi_percorsi)
+    """
+    dir_dati = Path(dir_dati) if dir_dati is not None else leggi_percorsi()["dati"]
+    anni = sorted(anni) if anni is not None else anni_disponibili(dir_dati)
+
+    # apro i .nc degli anni richiesti
+    dsets = []
+    for y in anni:
+        nc = dir_dati / f"meteo_{y}.nc"
+        if not nc.exists():
+            raise FileNotFoundError(f"Cubo mancante: {nc}\nEsegui ars.importa_anno({y}) per crearlo.")
+        d = xr.load_dataset(nc)
+        if d.attrs.get("stamp") != "start":   # .nc vecchi: timestamp a fine ora
+            raise ValueError(f"{nc.name} ha timestamp a fine ora: rifallo con ars.importa_anno({y})")
+        if list(d["variable"].values) != VARIABILI_CUBO:   # es. .nc senza ETo
+            raise ValueError(f"{nc.name} ha un asse variabili diverso da quello attuale: "
+                             f"rifallo con ars.importa_anno({y})")
+        dsets.append(d)
+
+    # assi globali: tempo orario regolare, stazioni = unione di tutti gli anni
+    tempi    = pd.date_range(min(d["time"].values[0] for d in dsets),
+                             max(d["time"].values[-1] for d in dsets), freq="h").values
+    stazioni = np.unique(np.concatenate([d["station"].values for d in dsets]))
+
+    # pre-allocazione e riempimento anno per anno
+    shape = (len(tempi), len(VARIABILI_CUBO), len(stazioni))
+    valori = np.full(shape, np.nan, dtype=np.float32)
+    meta   = {k: np.full(len(stazioni), np.nan) for k in ("lat", "lon", "alt")}
+    prov   = np.full(len(stazioni), "", dtype=object)
+
+    for d in dsets:
+        t0 = np.searchsorted(tempi, d["time"].values[0])    # posizione dell'anno nell'asse globale
+        ti = slice(t0, t0 + len(d["time"]))
+        si = np.searchsorted(stazioni, d["station"].values)  # posizione delle sue stazioni
+
+        valori[ti, :, si] = d["value"].values
+
+        # coordinate stazioni: l'anno piu' recente vince (se ha il dato)
+        for k in meta:
+            x = d[k].values
+            meta[k][si] = np.where(np.isfinite(x), x, meta[k][si])
+        prov[si] = np.where(d["province"].values != "", d["province"].values, prov[si])
+
+    return Cubo(valori, tempi, VARIABILI_CUBO, stazioni,
+                meta=meta,
+                attributi={"provincia": prov, "anni": anni})
