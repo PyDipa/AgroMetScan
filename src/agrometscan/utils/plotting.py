@@ -18,7 +18,7 @@ MESI = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "N
 
 
 def plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=True,
-                        margine=0.2, dimensione_font=7):
+                        margine=0.2, dimensione_font=7, punti=True):
     """Mappa della regione con le stazioni Arsial (punti rossi) e il loro codice.
 
     cubo            : Cubo da cui leggere codici e coordinate (cubo.meta['lat'], ['lon'])
@@ -28,6 +28,7 @@ def plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=
     etichette       : True scrive accanto a ogni punto il codice stazione
     margine         : gradi di spazio attorno al contorno della regione
     dimensione_font : dimensione del testo delle etichette
+    punti           : False non disegna i punti rossi (serve a plot_mappa_disponibilita)
 
     Ritorna la Figure. Le stazioni senza coordinate vengono escluse (con un avviso).
     """
@@ -59,7 +60,8 @@ def plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=
     ax.set_aspect(1 / np.cos(np.deg2rad((y0 + y1) / 2)))   # 1 grado di lon < 1 grado di lat
 
     # stazioni
-    ax.scatter(lon, lat, s=18, c="tab:red", edgecolor="k", linewidth=0.4, zorder=3)
+    if punti:
+        ax.scatter(lon, lat, s=18, c="tab:red", edgecolor="k", linewidth=0.4, zorder=3)
     if etichette:
         for c, la, lo in zip(codici, lat, lon):
             ax.annotate(str(int(c)), (lo, la), xytext=(3, 3), textcoords="offset points",
@@ -71,6 +73,104 @@ def plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=
     ax.set_title(f"Stazioni Arsial (n={len(codici)})")
     return fig
 
+
+
+# ====================================================================================
+# MAPPA DELLA DISPONIBILITA': colore = anni di serie, forma = set di variabili
+# ====================================================================================
+# (ultimo limite in anni, nome, colore): <=5 rosso, 6-10 arancione, 11-15 giallo, 16-20 verde chiaro, >20 verde scuro
+CLASSI_ANNI = [(5, "<= 5 anni", "red"), (10, "6-10 anni", "orange"), (15, "11-15 anni", "gold"),
+               (20, "16-20 anni", "lightgreen"), (np.inf, "> 20 anni", "darkgreen")]
+BASE = ["Temperatura media oraria a 2 m", "Temperatura minima oraria a 2 m",
+        "Temperatura massima oraria a 2 m", "Precipitazione oraria", "Umidità relativa aria a 2 m media oraria"]
+RADIAZIONE = ["Radiazione totale oraria"]
+LUCE = ["Radiazione totale oraria", "Eliofania oraria", "Radiazione fot. att.totale oraria"]   # radiazione, eliofania, PAR
+DERIVATE = ["ETo FAO56"]            # calcolata, non misurata: fuori da set e classifica
+# set -> (forma, descrizione)
+SET_VARIABILI = {1: ("o", "set 1: base (anche incompleta)"), 2: ("s", "set 2: base + radiazione"),
+                 3: ("D", "set 3: base + radiazione + eliofania + PAR")}
+
+
+def plot_mappa_disponibilita(cubo, ultimi_anni=5, etichette=False, ax=None, stampa=True):
+    """Mappa delle stazioni: colore = anni di serie storica, forma = set di variabili misurate.
+
+    COLORE. Anni tra il primo e l'ultimo dato di una qualsiasi variabile della stazione
+    (<=5 rosso, 6-10 arancione, 11-15 giallo, 16-20 verde chiaro, >20 verde scuro).
+    FORMA. Set di variabili con almeno un dato in tutti gli anni presenti nel cubo.
+    Base = temperatura media, minima e massima + precipitazione + umidità dell'aria.
+      set 1 cerchio  : base (o meno)
+      set 2 quadrato : base + radiazione totale
+      set 3 diamante : base + radiazione totale + eliofania + PAR
+    x SOTTILE sul marker: stazione dismessa, nessun dato di nessuna variabile negli ultimi `ultimi_anni` anni.
+    Stampa la classifica delle variabili (ETo esclusa) per numero di stazioni con dati
+    negli ultimi `ultimi_anni` anni (solo la classifica usa questo periodo).
+    Conta solo se un dato esiste: riempire i buchi interni non cambia ne' mappa ne' classifica.
+
+    Ritorna (Figure, DataFrame per stazione con anni_serie, insieme e dismessa).
+    """
+    import pandas as pd
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    S, V = len(cubo.cod_stazione), len(cubo.variabili)
+    recenti = cubo.tempi >= cubo.tempi[-1] - np.timedelta64(int(ultimi_anni * 365.25 * 24), "h")
+
+    # primo/ultimo dato di ogni stazione (qualsiasi variabile); variabili presenti in tutto il cubo
+    # (ha_dato, per i set) e solo negli ultimi anni (ha_recente, per la classifica)
+    primo, ultimo = np.full(S, len(cubo.tempi)), np.zeros(S, int)
+    ha_dato, ha_recente = np.zeros((V, S), bool), np.zeros((V, S), bool)
+    for i in range(V):
+        ok = np.isfinite(cubo.dati[:, i, :])
+        ha = ok.any(axis=0)
+        primo = np.where(ha, np.minimum(primo, ok.argmax(axis=0)), primo)
+        ultimo = np.where(ha, np.maximum(ultimo, len(ok) - ok[::-1].argmax(axis=0)), ultimo)
+        ha_dato[i] = ha
+        ha_recente[i] = ok[recenti].any(axis=0)
+    anni_serie = np.where(ultimo > primo, (ultimo - primo) / (365.25 * 24), 0.0)
+    classe = np.digitize(anni_serie, [c[0] for c in CLASSI_ANNI[:-1]], right=True)   # 0..4
+
+    # set di variabili
+    def presenti(nomi):
+        return ha_dato[[cubo.indice_variabile(n) for n in nomi]].all(axis=0)
+    base = presenti(BASE)
+    insieme = np.select([base & presenti(LUCE), base & presenti(RADIAZIONE)], [3, 2], default=1)
+
+    dismessa = (ultimo > primo) & ~ha_recente.any(axis=0)       # ha avuto dati, ma non negli ultimi anni
+
+    # classifica delle variabili
+    if stampa:
+        n = ha_recente.sum(axis=1)
+        tab = pd.DataFrame({"variabile": cubo.variabili, "stazioni": n, "% stazioni": (100 * n / S).round(1)})
+        tab = tab[~tab.variabile.isin(DERIVATE)].sort_values("stazioni", ascending=False, kind="stable")
+        print(f"Variabili con dati negli ultimi {ultimi_anni} anni ({S} stazioni nel cubo):")
+        print(tab.to_string(index=False))
+
+    # mappa: contorno e coordinate dalla mappa semplice, poi i marker
+    if ax is None:
+        ax = plt.subplots(figsize=(9, 9))[1]
+    fig = plot_mappa_stazioni(cubo, ax=ax, etichette=etichette, punti=False)
+    lat, lon = cubo.meta["lat"], cubo.meta["lon"]
+    colori = np.array([c[2] for c in CLASSI_ANNI])[classe]
+    for k, (forma, _) in SET_VARIABILI.items():
+        m = (insieme == k) & np.isfinite(lat) & np.isfinite(lon)
+        ax.scatter(lon[m], lat[m], marker=forma, c=colori[m], s=70, linewidth=0.6, edgecolor="k", zorder=3)
+    m = dismessa & np.isfinite(lat) & np.isfinite(lon)          # x piccola e sottile sopra il marker
+    ax.scatter(lon[m], lat[m], marker="x", c="k", s=25, linewidth=0.6, zorder=5)
+    leg_colori = [Patch(facecolor=c[2], edgecolor="k", label=f"{c[1]} ({(classe == i).sum()})")
+                  for i, c in enumerate(CLASSI_ANNI)]
+    leg_forme = [Line2D([], [], marker=f, linestyle="", markerfacecolor="lightgray", markeredgecolor="k",
+                        color="gray", label=f"{d} ({(insieme == k).sum()})")
+                 for k, (f, d) in SET_VARIABILI.items()]
+    leg_forme.append(Line2D([], [], marker="x", linestyle="", color="k", markersize=5, markeredgewidth=0.6,
+                            label=f"dismessa: nessun dato negli ultimi {ultimi_anni} anni ({dismessa.sum()})"))
+    l1 = ax.legend(handles=leg_colori, title="Anni di serie", loc="upper left", fontsize=8)
+    ax.add_artist(l1)
+    ax.legend(handles=leg_forme, title="Variabili (tutti gli anni del cubo)", loc="lower left", fontsize=8)
+    ax.set_title(f"Disponibilità dei dati (n={S} stazioni)")
+
+    per_stazione = pd.DataFrame({"anni_serie": anni_serie.round(1), "insieme": insieme, "dismessa": dismessa},
+                               index=cubo.cod_stazione)
+    return fig, per_stazione
 
 
 def plot_profilo_mensile(cubo, variabile, stazioni, ax, frac_min, n_min, evidenzia_anni, titolo):

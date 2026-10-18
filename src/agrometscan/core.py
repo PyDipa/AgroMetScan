@@ -69,6 +69,11 @@ class Cubo:
         from .utils.plotting import plot_mappa_stazioni
         return plot_mappa_stazioni(self, **kw)
 
+    def mappa_disponibilita(self, **kw):
+        """Mappa con colore = anni di serie e forma = set di variabili. Argomenti: vedi plot_mappa_disponibilita."""
+        from .utils.plotting import plot_mappa_disponibilita
+        return plot_mappa_disponibilita(self, **kw)
+
     def profilo_mensile(self, variabile, stazioni=None, unisci_stazioni=True, forza_plot=False,
                         evidenzia_anni=None, ax=None, frac_min=0.8, n_min=5, titolo=None):
         """Profilo mensile di una variabile (media o cumulato mensile, regola dal catalogo).
