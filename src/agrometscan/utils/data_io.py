@@ -15,7 +15,7 @@ import xarray as xr
 
 from ..catalog import VARIABILI_CUBO
 from ..core import Cubo
-from .hourly_index import eto_fao56_oraria
+from .hourly_index import eto_fao56_oraria, riempi_notte_con_zero
 
 _FWF_WIDTHS = [5, 4, 12, 10, 2]
 _FWF_NAMES  = ["cod_st", "var", "timestamp", "misura", "flag"]
@@ -169,8 +169,12 @@ def importa_anno(anno, dir_grezzi=None, dir_dati=None) -> Path:
     prov = m["Provincia"].fillna("").astype(str).to_numpy()
 
     # ==================================================================
-    # ETo FAO56 oraria: variabile derivata, calcolata sul cubo appena riempito
+    # zeri notturni di radiazione ed eliofania (fisica, non stima) PRIMA dell'ETo, che li usa
     cubo_tmp = Cubo(cubo, tempi, variabili, stazioni, meta={"lat": lat, "lon": lon, "alt": alt})
+    n_zeri = riempi_notte_con_zero(cubo_tmp)          # scrive nel cubo (stessa memoria)
+    print(f"{anno}: {n_zeri} ore notturne riempite con 0 (radiazione, eliofania)")
+
+    # ETo FAO56 oraria: variabile derivata, calcolata sul cubo appena riempito
     cubo[:, var_idx["ETo FAO56"], :] = eto_fao56_oraria(cubo_tmp)[0]
 
     # ==================================================================
@@ -180,7 +184,7 @@ def importa_anno(anno, dir_grezzi=None, dir_dati=None) -> Path:
         coords={"time": tempi, "variable": variabili, "station": stazioni,
                 "lat": ("station", lat), "lon": ("station", lon),
                 "alt": ("station", alt), "province": ("station", prov)},
-        attrs={"year": int(anno), "stamp": "start",
+        attrs={"year": int(anno), "stamp": "start", "notte": "zero",
                "created": dt.datetime.now().isoformat(timespec="seconds")},
     )
     finale = dir_dati / f"meteo_{anno}.nc"
@@ -255,6 +259,8 @@ def carica_cubo(anni=None, dir_dati=None) -> Cubo:
         d = xr.load_dataset(nc)
         if d.attrs.get("stamp") != "start":   # .nc vecchi: timestamp a fine ora
             raise ValueError(f"{nc.name} ha timestamp a fine ora: rifallo con ars.importa_anno({y})")
+        if d.attrs.get("notte") != "zero":    # .nc senza zeri notturni di radiazione/eliofania (ne' ETo notturna)
+            raise ValueError(f"{nc.name} senza zeri notturni: rifallo con ars.importa_anno({y})")
         if list(d["variable"].values) != VARIABILI_CUBO:   # es. .nc senza ETo
             raise ValueError(f"{nc.name} ha un asse variabili diverso da quello attuale: "
                              f"rifallo con ars.importa_anno({y})")
