@@ -6,7 +6,7 @@ from ..catalog import leggi_specifica
 from .hourly_index import elevazione_sole
 from .aggregation import copertura_giornaliera, giorno_valido
 
-
+# Quanti dati mancano e come sono distribuiti i buchi per anno o per stazione.
 def analisi_buchi(cubo, variabile, stazioni=None, per="anno", stampa=True):
     """Quanti dati mancano e come sono distribuiti i buchi.
 
@@ -91,9 +91,7 @@ ETICHETTE_LUNGHEZZA = ["1h", "2h", "3-5h", "6-11h", "12-23h", "24-71h", "72h+"]
 STAGIONE = {12: "DJF", 1: "DJF", 2: "DJF", 3: "MAM", 4: "MAM", 5: "MAM",
             6: "JJA", 7: "JJA", 8: "JJA", 9: "SON", 10: "SON", 11: "SON"}
 
-# cubo = ars.carica_cubo()
-# variabile = cubo.variabili[11]
-# stazioni = cubo.cod_stazione[0]
+# helper per analii stratificata: trova i buchi, loro lunghezza etc per sigola varibile, tutte le stazioni
 def elenco_buchi(cubo, variabile, stazioni=None):
     """Un buco = serie di ore consecutive senza dato di una stazione.
     Ritorna (buchi, ore_osservate):
@@ -126,8 +124,15 @@ def elenco_buchi(cubo, variabile, stazioni=None):
                              labels=["00-05", "06-11", "12-17", "18-23"])
     buchi["classe"] = pd.cut(buchi.lunghezza, BIN_LUNGHEZZA, right=False, labels=ETICHETTE_LUNGHEZZA)
     return buchi, ore_osservate
+# ESEMPIO:
+# cubo = ars.carica_cubo()
+# variabile = cubo.variabili[11]
+# stazioni = cubo.cod_stazione[0]
 # buchi, ore = elenco_buchi(cubo,variabile,stazioni)
 
+
+# Per ogni variabile (default: tutte) conta i buchi per lunghezza, stagione e ora del giorno
+# usa la funzione elenco_buchi quando si cala dentro la singola variabile
 def analisi_buchi_stratificata(cubo, variabili=None, stazioni=None, stampa=True):
     """Per ogni variabile (default: tutte) conta i buchi per lunghezza, stagione e ora del giorno.
     L'ora e la stagione sono quelle di INIZIO del buco.
@@ -150,6 +155,7 @@ def analisi_buchi_stratificata(cubo, variabili=None, stazioni=None, stampa=True)
     return risultati
 
 
+# HEPER MINORI
 def _ha_dati(cubo, variabile, stazioni):
     """True se la variabile ha almeno un dato per le stazioni scelte."""
     x = cubo.dati[:, cubo.indice_variabile(variabile), :][:, cubo.indice_stazione(stazioni)]
@@ -197,10 +203,14 @@ def nan_per_elevazione(cubo, variabile="Radiazione totale oraria", offset_utc=0,
     tot["%zero"] = 100 * tot.zero / tot.ore
     return tot[["ore", "%nan", "%zero"]].round(1)
 
-
+# alimenato da output della funzione elenco_buchi
 def concentrazione_buchi(buchi, n=10):
-    """Quanto pesano poche stazioni/anni sulle ore perse (buchi = DataFrame di elenco_buchi).
-    Stampa e ritorna le ore perse per (stazione, anno), in ordine decrescente."""
+    """
+    Dopo aver profilato la tiplogia dei buchi con elenco_buchi, questa funzione deduce
+    quanto pesano poche stazioni/anni sulle ore perse (buchi = DataFrame di elenco_buchi).
+    Stampa e ritorna le ore perse per (stazione, anno), in ordine decrescente.
+    buchi = DataFrame in output >> buchi, ore_osservate = ars.elenco_buchi(cubo, VAR)
+    """
     sa = buchi.groupby(["stazione", buchi.inizio.dt.year]).lunghezza.sum().sort_values(ascending=False)
     quota = sa.cumsum() / sa.sum()
     st = buchi.groupby("stazione").lunghezza.sum().sort_values(ascending=False)
@@ -276,3 +286,28 @@ def energia_persa_giorni(cubo, variabile="Radiazione totale oraria", ok_min=0.5,
         print(f"{variabile}: {len(out)} giorni-stazione parziali; energia solare persa per esito della regola delle 20 ore")
         print(pd.crosstab(classe.rename("energia_persa"), pd.Series(regola, name="regola_20h"), margins=True))
     return out
+
+
+# ====================================================================================
+#  STIMA DELL'ERRORE ATTRAVERSO L'IMPLEMETAZIONE Di BUCHI ARTIFICIALI
+# ====================================================================================
+
+
+
+# ====================================================================================
+#  GAP FILLING
+# ====================================================================================
+
+def riempi_1h(x, pioggia=False):
+    """x: (ore, stazioni). Riempie solo le ore isolate (entrambi i vicini presenti).
+    Ritorna (x riempito, maschera dei valori riempiti)."""
+    prima, dopo, centro = x[:-2], x[2:], x[1:-1]
+    buco = np.isnan(centro) & np.isfinite(prima) & np.isfinite(dopo)
+    if pioggia:
+        buco &= (prima == 0) & (dopo == 0)
+    y = x.copy()
+    y[1:-1][buco] = 0.0 if pioggia else 0.5 * (prima[buco] + dopo[buco])
+    flag = np.zeros(x.shape, bool)
+    flag[1:-1] = buco
+    return y, flag
+

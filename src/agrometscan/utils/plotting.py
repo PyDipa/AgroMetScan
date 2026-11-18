@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 
 from ..catalog import leggi_specifica
 from .aggregation import mensile_per_anno
+from .quality import elenco_buchi, ETICHETTE_LUNGHEZZA
 from .statistics import statistiche_profilo_mensile
 
 # shapefile del Lazio (EPSG:4326) distribuito con la libreria
@@ -236,4 +237,145 @@ def plot_profilo_mensile(cubo, variabile, stazioni, ax, frac_min, n_min, evidenz
     ax.set_title(titolo or f"{variabile}\n{dettaglio}", fontsize=10)
     ax.grid(alpha=0.3)
     ax.legend(frameon=False, fontsize=8)
+    return ax.figure
+
+
+# ====================================================================================
+# FIGURE SUI BUCHI (A, B, C, D). I buchi di bordo (prima del primo dato, dopo l'ultimo) sono
+# esclusi in B, C e D; in A si vedono perche' la figura serve anche a quello.
+# ====================================================================================
+VARIABILI_BUCHI = ["Temperatura media oraria a 2 m", "Precipitazione oraria",
+                   "Umidità relativa aria a 2 m media oraria", "Radiazione totale oraria",
+                   "Velocità del vento a 2 m media scalare oraria", "Eliofania oraria",
+                   "Bagnatura fogliare oraria"]
+
+
+def _breve(nome):
+    return nome.replace(" media oraria", "").replace(" oraria", "")
+
+
+def plot_mancanti_mensili(cubo, variabile, ax=None):
+    """Fig. A. Righe = stazioni (ordinate per data del primo dato), colonne = mesi,
+    colore = % di ore senza dato nel mese. Si vedono bordi, guasti lunghi e periodi critici.
+    Le stazioni che non hanno mai misurato la variabile non sono disegnate."""
+    x = np.isnan(cubo.dati[:, cubo.indice_variabile(variabile), :])         # (T, S) True = manca
+    con_dato = ~x.all(axis=0)
+    x, codici = x[:, con_dato], cubo.cod_stazione[con_dato]
+    ordine = np.argsort((~x).argmax(axis=0), kind="stable")                  # primo dato piu' vecchio in alto
+
+    mesi, inv = np.unique(cubo.tempi.astype("datetime64[M]"), return_inverse=True)
+    pct = 100 * np.array([x[inv == m].mean(axis=0) for m in range(len(mesi))]).T       # (S, mesi)
+    anno0 = 1970 + mesi[0].astype(int) / 12
+    anno1 = 1970 + (mesi[-1].astype(int) + 1) / 12
+
+    if ax is None:
+        ax = plt.subplots(figsize=(11, 8))[1]
+    im = ax.imshow(pct[ordine], aspect="auto", cmap="Reds", vmin=0, vmax=100, interpolation="nearest",
+                   extent=[anno0, anno1, len(codici), 0])
+    ax.set_yticks(np.arange(len(codici)) + 0.5)
+    ax.set_yticklabels(codici[ordine], fontsize=4)
+    ax.set_xlabel("Anno")
+    ax.set_ylabel("Stazione (dalla serie più vecchia)")
+    ax.set_title(f"{variabile}: % di ore senza dato per mese ({len(codici)} stazioni)")
+    ax.figure.colorbar(im, ax=ax, label="% ore mancanti")
+    return ax.figure
+
+
+def plot_tipi_buchi(cubo, variabili=VARIABILI_BUCHI, risultati=None):
+    """Fig. B. Righe = variabili, colonne = classi di lunghezza del buco.
+    Pannello 1: % dei buchi. Pannello 2: % delle ore perse.
+    risultati: dict di ars.analisi_buchi_stratificata (evita di rifare il calcolo); None = lo calcola."""
+    import pandas as pd
+
+    n_buchi, n_ore = [], []
+    for v in variabili:
+        buchi = elenco_buchi(cubo, v)[0] if risultati is None else risultati.get(v, pd.DataFrame())
+        if buchi.empty:
+            n_buchi.append(np.full(len(ETICHETTE_LUNGHEZZA), np.nan))
+            n_ore.append(np.full(len(ETICHETTE_LUNGHEZZA), np.nan))
+            continue
+        per_classe = buchi.groupby("classe", observed=False).lunghezza
+        n_buchi.append(per_classe.size().to_numpy())
+        n_ore.append(per_classe.sum().to_numpy())
+    pct_buchi = 100 * np.array(n_buchi) / np.array(n_buchi).sum(axis=1, keepdims=True)
+    pct_ore = 100 * np.array(n_ore) / np.array(n_ore).sum(axis=1, keepdims=True)
+
+    fig, assi = plt.subplots(1, 2, figsize=(13, 4.5), sharey=True)
+    for ax, tab, titolo in zip(assi, [pct_buchi, pct_ore], ["% dei buchi", "% delle ore perse"]):
+        ax.imshow(tab, cmap="Blues", vmin=0, vmax=100, aspect="auto")
+        for i in range(tab.shape[0]):
+            for j in range(tab.shape[1]):
+                if np.isfinite(tab[i, j]):
+                    ax.text(j, i, f"{tab[i, j]:.0f}", ha="center", va="center", fontsize=8,
+                            color="white" if tab[i, j] > 50 else "black")
+        ax.set_xticks(range(len(ETICHETTE_LUNGHEZZA)))
+        ax.set_xticklabels(ETICHETTE_LUNGHEZZA)
+        ax.set_xlabel("Lunghezza del buco")
+        ax.set_title(titolo)
+    assi[0].set_yticks(range(len(variabili)))
+    assi[0].set_yticklabels([_breve(v) for v in variabili])
+    fig.suptitle("Tipi di buchi (solo buchi interni)")
+    fig.tight_layout()
+    return fig
+
+
+def plot_ora_mese(cubo, variabili=VARIABILI_BUCHI):
+    """Fig. C. Un pannello per variabile: x = ora UTC (0-23), y = mese, colore = % di ore senza dato
+    diviso la % media della variabile su tutto il dataset (1 = nella media, 2 = il doppio).
+    Conta le ore coperte dal buco, non l'ora di inizio. Solo buchi interni."""
+    from matplotlib.colors import TwoSlopeNorm
+
+    T = len(cubo.tempi)
+    ora = cubo.tempi.astype("datetime64[h]").astype(np.int64) % 24
+    mese = cubo.tempi.astype("datetime64[M]").astype(np.int64) % 12
+    cella = mese * 24 + ora                                                  # 0..287
+
+    nr = (len(variabili) + 3) // 4
+    fig, assi = plt.subplots(nr, 4, figsize=(15, 3.2 * nr), sharex=True, sharey=True, squeeze=False)
+    norma = TwoSlopeNorm(vcenter=1, vmin=0, vmax=3)
+    for ax, v in zip(assi.ravel(), variabili):
+        ok = np.isfinite(cubo.dati[:, cubo.indice_variabile(v), :])          # (T, S)
+        primo, ultimo = ok.argmax(axis=0), T - ok[::-1].argmax(axis=0)
+        t = np.arange(T)[:, None]
+        interno = (t >= primo) & (t < ultimo) & ok.any(axis=0)               # tra primo e ultimo dato
+        mancanti = np.bincount(cella, (interno & ~ok).sum(axis=1), 288).reshape(12, 24)
+        osservate = np.bincount(cella, interno.sum(axis=1), 288).reshape(12, 24)
+        media = mancanti.sum() / osservate.sum()
+        rel = mancanti / np.maximum(osservate, 1) / media
+        im = ax.imshow(rel, cmap="RdBu_r", norm=norma, aspect="auto")
+        ax.set_title(f"{_breve(v)}\n(media {100 * media:.1f}% mancante)", fontsize=9)
+    for ax in assi.ravel()[len(variabili):]:
+        ax.axis("off")
+    for ax in assi[:, 0]:
+        ax.set_yticks(range(12))
+        ax.set_yticklabels(MESI, fontsize=8)
+    for ax in assi[-1]:
+        ax.set_xlabel("Ora UTC")
+    fig.colorbar(im, ax=assi, label="% mancante / % mancante medio (tagliato a 3)")
+    return fig
+
+
+def plot_concentrazione_stazioni(cubo, variabili=VARIABILI_BUCHI, risultati=None, ax=None):
+    """Fig. D. x = % di stazioni (dalla peggiore), y = % cumulata delle ore perse nei buchi interni.
+    Una linea per variabile; le stazioni contate sono quelle che hanno almeno un dato della variabile.
+    Piu' la curva sta sopra la diagonale, piu' poche stazioni pesano.
+    risultati: dict di ars.analisi_buchi_stratificata; None = lo calcola."""
+    import pandas as pd
+
+    if ax is None:
+        ax = plt.subplots(figsize=(6.5, 6))[1]
+    for v in variabili:
+        buchi = elenco_buchi(cubo, v)[0] if risultati is None else risultati.get(v, pd.DataFrame())
+        if buchi.empty:
+            continue
+        n = np.isfinite(cubo.dati[:, cubo.indice_variabile(v), :]).any(axis=0).sum()
+        perse = np.sort(buchi.groupby("stazione").lunghezza.sum().to_numpy())[::-1]
+        perse = np.r_[perse, np.zeros(n - len(perse))]                       # stazioni senza buchi
+        ax.plot(100 * np.arange(n + 1) / n, np.r_[0, 100 * perse.cumsum() / perse.sum()], label=_breve(v))
+    ax.plot([0, 100], [0, 100], "k:", linewidth=0.8, label="tutte uguali")
+    ax.set_xlabel("% di stazioni (dalla peggiore)")
+    ax.set_ylabel("% cumulata delle ore perse")
+    ax.set_title("Quanto pesano poche stazioni")
+    ax.grid(linewidth=0.3, color="0.6", linestyle=":")
+    ax.legend(fontsize=8)
     return ax.figure
