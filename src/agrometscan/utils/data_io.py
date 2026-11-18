@@ -36,34 +36,38 @@ def leggi_percorsi() -> dict:
     """
     legge config.json ogni volta che serve
     serve in importa_anno, setup_data, carica_cubo etc
-    Restituisce dizionario {'grezzi': Path|None, 'dati': Path} letti da config.json."""
-    cfg = {"grezzi": None, "dati": None}
+    Restituisce dizionario {'grezzi': Path|None, 'dati': Path, 'esterni': Path, 'analisi': Path}
+    letti da config.json. Se 'esterni' o 'analisi' mancano, sono cartelle sorelle di 'dati'."""
+    cfg = {"grezzi": None, "dati": None, "esterni": None, "analisi": None}
     if _CONFIG_FILE.exists():
         cfg.update(json.loads(_CONFIG_FILE.read_text()))
 
-    dati = cfg["dati"] or str(_CONFIG_FILE.parent / "data")
+    dati = Path(cfg["dati"] or str(_CONFIG_FILE.parent / "data")).expanduser()
     return {
-        "grezzi": Path(cfg["grezzi"]).expanduser() if cfg["grezzi"] else None,
-        "dati":   Path(dati).expanduser(),
+        "grezzi":  Path(cfg["grezzi"]).expanduser() if cfg["grezzi"] else None,
+        "dati":    dati,
+        "esterni": Path(cfg["esterni"]).expanduser() if cfg["esterni"] else dati.parent / "esterni",
+        "analisi": Path(cfg["analisi"]).expanduser() if cfg["analisi"] else dati.parent / "analisi",
     }
 
 
-def imposta_percorsi(grezzi=None, dati=None) -> dict:
+def imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None) -> dict:
     """scrive config.json e crea la cartella dei dati
     Usato una sola volta all'inizio di tutto
 
-    grezzi : cartella con sottocartelle per anno (es. /dati/arsial/ con dentro 2020/, 2021/, ...)
-    dati   : cartella dove scrivere i cubi .nc (viene creata se non esiste)
+    grezzi  : cartella con sottocartelle per anno (es. /dati/arsial/ con dentro 2020/, 2021/, ...)
+    dati    : cartella dove scrivere i cubi .nc (viene creata se non esiste)
+    esterni : cartella dei dati esterni (istat/, precipitazione/, confini/)
+    analisi : cartella dei risultati (mappe, report html, tabelle)
     """
-    if grezzi is None and dati is None:
-        raise ValueError("Indicare almeno grezzi= o dati=")
+    if grezzi is None and dati is None and esterni is None and analisi is None:
+        raise ValueError("Indicare almeno uno tra grezzi=, dati=, esterni=, analisi=")
 
     # parto dai percorsi gia' salvati per non cancellarli
     cfg = {k: str(v) if v else None for k, v in leggi_percorsi().items()}
-    if grezzi is not None:
-        cfg["grezzi"] = str(Path(grezzi).expanduser().resolve())
-    if dati is not None:
-        cfg["dati"] = str(Path(dati).expanduser().resolve())
+    for chiave, valore in {"grezzi": grezzi, "dati": dati, "esterni": esterni, "analisi": analisi}.items():
+        if valore is not None:
+            cfg[chiave] = str(Path(valore).expanduser().resolve())
     # crea config.json se non esiste; riscritto ad ogni chiamata.
     _CONFIG_FILE.write_text(json.dumps(cfg, indent=2))
 

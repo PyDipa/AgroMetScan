@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il cubo · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Il cubo</h1>
+<p class="sommario">Tutti i dati orari in un unico oggetto con tre assi: tempo, variabile, stazione. Come caricarlo e come orientarsi dentro.</p>
+
+<h2>Caricare il cubo</h2>
+<pre><code>cubo = ars.carica_cubo()                    # tutti gli anni presenti
+cubo = ars.carica_cubo(anni=[2024, 2025])   # solo alcuni anni
+ars.anni_disponibili()                      # anni che hanno già il .nc</code></pre>
+<div class="box attenzione"><b>Memoria</b><p>Tutti gli anni occupano circa 3 GB (227.928 ore × 25 variabili × 127 stazioni × 4 byte). Se non serve tutto, carica solo gli anni necessari.</p></div>
+<p>Se un <code>.nc</code> è stato fatto con una versione vecchia del codice (tempo a fine ora, senza zeri notturni, variabili diverse), <code>carica_cubo</code> si ferma e dice quale anno rifare:</p>
+<pre class="uscita"><code>ValueError: meteo_2018.nc ... rifallo con ars.importa_anno(2018)</code></pre>
+
+<h2>Cosa c'è nel cubo</h2>
+<pre><code>cubo</code></pre>
+<pre class="uscita"><code>Cubo(T=227928, V=25, S=127)</code></pre>
+<ul>
+  <li><b>T</b> = numero di ore (una riga per ora, senza salti);</li>
+  <li><b>V</b> = numero di variabili (24 misurate + ETo);</li>
+  <li><b>S</b> = numero di stazioni.</li>
+</ul>
+<div class="tab"><table>
+<tr><th>Attributo</th><th>Forma</th><th>Cosa è</th></tr>
+<tr><td><code>cubo.dati</code></td><td><code>(T, V, S)</code></td><td>I valori, <code>float32</code>. <b>Il dato mancante è <code>NaN</code>.</b></td></tr>
+<tr><td><code>cubo.tempi</code></td><td><code>(T,)</code></td><td>Date e ore (<code>datetime64</code>), orarie e regolari, inizio ora, UTC.</td></tr>
+<tr><td><code>cubo.variabili</code></td><td>lista di V nomi</td><td>Nomi ufficiali ARSIAL delle variabili.</td></tr>
+<tr><td><code>cubo.cod_stazione</code></td><td><code>(S,)</code></td><td>Codici ARSIAL delle stazioni (38, 39, 40…).</td></tr>
+<tr><td><code>cubo.meta['lat']</code>, <code>['lon']</code>, <code>['alt']</code></td><td><code>(S,)</code></td><td>Latitudine, longitudine, altitudine.</td></tr>
+<tr><td><code>cubo.attributi['provincia']</code></td><td><code>(S,)</code></td><td>Provincia di ogni stazione.</td></tr>
+<tr><td><code>cubo.attributi['anni']</code></td><td>lista</td><td>Anni caricati.</td></tr>
+</table></div>
+<div class="box esempio"><b>Esempio</b><p>Controllo rapido delle dimensioni:</p>
+<pre><code>cubo.dati.shape            # (T, V, S)
+cubo.tempi.shape           # (T,)
+cubo.variabili             # elenco dei nomi
+cubo.cod_stazione.shape    # (S,)
+cubo.meta['lat'].shape     # (S,)</code></pre></div>
+
+<h2>Codici e posizioni</h2>
+<p>Il codice di una stazione <b>non</b> è la sua posizione nel cubo. <code>cubo.cod_stazione[0]</code> è il codice della prima stazione (38); il codice 38 non è la posizione 38.</p>
+<pre><code>cubo.cod_stazione[0]                          # 38: codice della stazione in posizione 0
+cubo.indice_stazione(38)                      # array([0]): la stazione 38 è in posizione 0
+cubo.indice_variabile("Precipitazione oraria")  # posizione della variabile</code></pre>
+<div class="box nota"><b>Regola d'uso</b><p>Si lavora sempre <b>per nome</b>: codice stazione e nome della variabile. Gli indici numerici servono solo dentro la libreria o per estrarre più variabili insieme (vedi <a href="esplorare.html#piu-variabili-insieme">Esplorare</a>).</p></div>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

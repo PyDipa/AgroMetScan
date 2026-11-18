@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Libreria ARSIAL</h1>
+<p class="sommario">Una libreria Python per leggere, organizzare e controllare i dati orari delle stazioni agrometeorologiche ARSIAL del Lazio. Questa guida spiega come usarla, con esempi da copiare.</p>
+
+<h2>Cosa fa la libreria</h2>
+<p>I dati ARSIAL arrivano come tanti file di testo, uno per stazione e per anno. La libreria:</p>
+<ol>
+  <li>legge i file grezzi e i metadati (nomi delle variabili, coordinate delle stazioni);</li>
+  <li>li organizza in un <b>cubo</b> di numeri con tre assi: tempo, variabile, stazione;</li>
+  <li>salva il cubo su disco, un file <code>.nc</code> (NetCDF) per anno;</li>
+  <li>ricarica i <code>.nc</code> in pochi secondi quando serve;</li>
+  <li>offre funzioni per estrarre i dati, aggregarli, fare mappe e grafici, controllare la qualità e calcolare indici standardizzati (SPI, SPEI, z-score).</li>
+</ol>
+<div class="box nota"><b>Da ricordare</b><p>L'import dei grezzi si fa <b>una volta sola</b>. Dopo si lavora sempre sui file <code>.nc</code>.</p></div>
+
+<h2>Da dove cominciare</h2>
+<p>Se è la prima volta, segui le pagine in ordine.</p>
+<div class="schede">
+  <a class="scheda" href="installazione.html"><span class="passo">Passo 1</span><b>Installazione e percorsi</b><span>Installare la libreria e dire dove sono i dati.</span></a>
+  <a class="scheda" href="importare.html"><span class="passo">Passo 2</span><b>Importare i grezzi</b><span>Dai file di testo ai file .nc, una volta sola.</span></a>
+  <a class="scheda" href="cubo.html"><span class="passo">Passo 3</span><b>Il cubo</b><span>Caricare i dati e capire cosa c'è dentro.</span></a>
+  <a class="scheda" href="esplorare.html"><span class="passo">Passo 4</span><b>Esplorare i dati</b><span>Mappe, serie, profili mensili, disponibilità.</span></a>
+</div>
+<p>Poi, a seconda di cosa ti serve:</p>
+<div class="schede">
+  <a class="scheda" href="aggregare.html"><b>Aggregare</b><span>Da dati orari a giornalieri e mensili, con regole di completezza.</span></a>
+  <a class="scheda" href="indici.html"><b>Indici standardizzati</b><span>SPI, SPEI e z-score con lo stesso metodo di Drought-Scan.</span></a>
+  <a class="scheda" href="qualita-strumenti.html"><b>Qualità dei dati</b><span>Quanti dati mancano, dove e perché.</span></a>
+  <a class="scheda" href="riferimento.html"><b>Riferimento</b><span>Tutte le funzioni, con argomenti e cosa ritornano.</span></a>
+</div>
+
+<h2>I comandi essenziali</h2>
+<pre><code>import arsial as ars
+
+# una volta sola
+ars.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
+ars.setup_data()
+
+# ogni volta che si lavora
+cubo = ars.carica_cubo()
+cubo.mappa_stazioni()
+cubo.mappa_disponibilita()
+cubo.profilo_mensile("Temperatura media oraria a 2 m", stazioni=38)
+t = cubo.estrai("Temperatura media oraria a 2 m", stazioni=[38, 39],
+                inizio="2024-01-01", fine="2025-01-01")</code></pre>
+
+<h2>Come usare questa guida</h2>
+<ul>
+  <li><b>Cerca</b>: il campo in alto a sinistra cerca nei titoli e nei nomi delle funzioni (tasto <code>/</code> per andarci subito, <kbd>Invio</kbd> apre il primo risultato).</li>
+  <li><b>In questa pagina</b>: a destra c'è l'indice dei paragrafi della pagina che stai leggendo.</li>
+  <li><b>Esempi</b>: ogni blocco di codice ha il pulsante <i>Copia</i>. I blocchi tratteggiati mostrano cosa stampa Python.</li>
+  <li><b>Riquadri</b>: blu per le note, giallo per le cose a cui fare attenzione, verde per gli esempi completi.</li>
+</ul>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogo delle variabili · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Catalogo delle variabili</h1>
+<p class="sommario">Per ogni variabile il catalogo dice l'unità di misura e come si passa da ora a giorno o mese. Le funzioni di aggregazione lo leggono da sole.</p>
+
+<h2>Consultare il catalogo</h2>
+<pre><code>ars.VARIABILI_CUBO                         # elenco dei nomi delle variabili del cubo
+ars.leggi_specifica("Precipitazione oraria")
+ars.variabili_senza_specifica()            # variabili senza unità e regola</code></pre>
+<pre class="uscita"><code>SpecVariabile(nome='Precipitazione oraria', unita='mm', aggregazione='somma')</code></pre>
+
+<h2>Le regole di aggregazione</h2>
+<div class="tab"><table>
+<tr><th>Regola</th><th>Esempi</th></tr>
+<tr><td><code>somma</code></td><td>precipitazione, radiazione, ETo</td></tr>
+<tr><td><code>media</code></td><td>temperatura media, umidità, vento</td></tr>
+<tr><td><code>max</code> / <code>min</code></td><td>temperatura massima / minima</td></tr>
+</table></div>
+<div class="box attenzione"><b>Variabili senza regola</b><p>Per direzioni del vento, livelli diga e vento sfilato la regola non è ancora decisa. La libreria dà errore invece di aggregare: meglio fermarsi che aggregare nel modo sbagliato.</p></div>
+
+<h2>I nomi vanno copiati esatti</h2>
+<p>Le funzioni vogliono il nome ufficiale ARSIAL, con maiuscole e accenti. Il modo più sicuro è copiarlo da <code>cubo.variabili</code> o da <code>ars.VARIABILI_CUBO</code>.</p>
+<pre><code>[v for v in cubo.variabili if "Temperatura" in v]     # trovare i nomi che contengono una parola</code></pre>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

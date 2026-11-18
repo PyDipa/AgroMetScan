@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indici standardizzati · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Indici standardizzati</h1>
+<p class="sommario">SPI, SPEI e z-score su serie mensili o annuali, con lo stesso metodo e le stesse formule di Drought-Scan: i numeri coincidono.</p>
+
+<h2>L'idea in breve</h2>
+<p>Un indice standardizzato dice quanto un valore è insolito <b>rispetto alla storia della stessa serie</b>. Si adatta una distribuzione ai valori di un periodo di riferimento (la <i>baseline</i>), si calcola la probabilità cumulata di ogni valore e la si trasforma nel quantile di una normale standard. Così 0 è la norma; un valore pari o sotto −1 capita circa una volta su sei, uno pari o sopra +2 circa una volta su 44.</p>
+<div class="tab"><table>
+<tr><th>Metodo</th><th>Distribuzione</th><th>Indice</th><th>Per cosa</th><th>In Drought-Scan</th></tr>
+<tr><td><code>f_gamma</code></td><td>Gamma a zero inflazionato</td><td>SPI</td><td>dati ≥ 0 con zeri esatti: precipitazione, portate</td><td><code>f_spi</code></td></tr>
+<tr><td><code>f_pearson3</code></td><td>Pearson III</td><td>SPEI</td><td>dati reali anche negativi: bilancio P − ETo</td><td><code>f_spei</code></td></tr>
+<tr><td><code>f_gaussian</code></td><td>normale (media e dev. std.)</td><td>z-score</td><td>grandezze simmetriche: temperature, rese</td><td><code>f_zscore</code></td></tr>
+</table></div>
+
+<h2>Le convenzioni (come in Drought-Scan)</h2>
+<div class="tab"><table>
+<tr><th>Nome</th><th>Cosa è</th></tr>
+<tr><td><code>m_cal</code></td><td>calendario <code>(N, 2)</code> con colonne <code>[mese, anno]</code>, una riga per ogni passo della serie</td></tr>
+<tr><td><code>stride</code></td><td>scala di accumulo in mesi: SPI-3 → <code>stride=3</code>; per aprile si somma febbraio + marzo + aprile</td></tr>
+<tr><td><code>m</code></td><td>mese di riferimento (1–12)</td></tr>
+<tr><td><code>tb1</code>, <code>tb2</code></td><td>anni di inizio e fine della baseline</td></tr>
+</table></div>
+<pre><code>m_cal = ars.calendario_mensile(periodi)    # da date mensili (datetime64[M], stringhe 'AAAA-MM')
+m_cal = ars.calendario_annuale(anni)       # serie annuali: ogni anno è il "mese 1" di quell'anno</code></pre>
+
+<h2>Molte serie insieme: standardizza_serie</h2>
+<p>Applica un metodo a ogni colonna di una matrice <code>(tempo, serie)</code> — per esempio tutte le stazioni.</p>
+<pre><code>anni, indice, parametri = ars.standardizza_serie(serie, m_cal, ars.f_gamma,
+                                                 stride=3, m=4, tb1=1991, tb2=2020, n_min=20)</code></pre>
+<div class="tab"><table>
+<tr><th>Uscita</th><th>Cosa è</th></tr>
+<tr><td><code>anni</code></td><td><code>(Y,)</code> anno di ogni valore (il mese è sempre <code>m</code>)</td></tr>
+<tr><td><code>indice</code></td><td><code>(Y, S)</code>, o <code>(Y,)</code> se la serie era una sola; <code>NaN</code> per le serie escluse</td></tr>
+<tr><td><code>parametri</code></td><td>una voce per serie con i parametri del fit (Gamma: <code>alpha, loc, beta, qq</code>); <code>None</code> se esclusa</td></tr>
+</table></div>
+<p><code>metodo</code> può essere anche una stringa: <code>"gamma"</code>, <code>"pearson3"</code>, <code>"gaussian"</code>. <code>tb1</code>/<code>tb2</code> di default coprono tutto il calendario. <code>n_min</code> esclude le serie con meno valori validi in baseline.</p>
+
+<div class="box esempio"><b>Esempio: SPI-3 di aprile per tutte le stazioni</b>
+<pre><code>periodi, prec, _ = ars.aggrega(cubo, "Precipitazione oraria", "M")    # mm/mese, (mesi, stazioni)
+m_cal = ars.calendario_mensile(periodi)
+
+anni, spi, par = ars.standardizza_serie(prec, m_cal, ars.f_gamma, stride=3, m=4, n_min=15)
+
+import pandas as pd
+spi_aprile = pd.DataFrame(spi, index=anni, columns=cubo.cod_stazione)
+spi_aprile[38]          # SPI-3 di aprile della stazione 38, anno per anno</code></pre>
+<p>I mesi che <code>aggrega</code> scarta per completezza sono <code>NaN</code>: la somma sui 3 mesi diventa <code>NaN</code> e quell'anno non entra nel fit.</p></div>
+
+<div class="box esempio"><b>Esempio: z-score della temperatura media di luglio</b>
+<pre><code>periodi, t, _ = ars.aggrega(cubo, "Temperatura media oraria a 2 m", "M")
+anni, z, _ = ars.standardizza_serie(t, ars.calendario_mensile(periodi), "gaussian", m=7)</code></pre></div>
+
+<h2>Una serie sola: i metodi f_*</h2>
+<p>Hanno la firma di Drought-Scan e ritornano quattro cose:</p>
+<pre><code>idmesi_all, spi, coef, params = ars.f_gamma(prec[:, 0], 3, 4, m_cal, 1991, 2020)
+#  idmesi_all: righe di m_cal del mese 4, una per anno
+#  spi       : l'indice
+#  coef      : polinomio indice -> mm (inversa approssimata, per compatibilità)
+#  params    : (alpha, loc, beta, qq) del fit Gamma</code></pre>
+<p>Con <code>fit_params=params</code> si riusano parametri già calibrati: utile per mettere dati nuovi nello stesso riferimento della calibrazione.</p>
+
+<h2>Come si leggono i valori</h2>
+<div class="tab"><table>
+<tr><th class="n">SPI</th><th>Classe</th></tr>
+<tr><td class="n">≥ 2,0</td><td>estremamente umido</td></tr>
+<tr><td class="n">1,5 – 1,99</td><td>molto umido</td></tr>
+<tr><td class="n">1,0 – 1,49</td><td>moderatamente umido</td></tr>
+<tr><td class="n">−0,99 – 0,99</td><td>vicino alla norma</td></tr>
+<tr><td class="n">−1,0 – −1,49</td><td>moderatamente secco</td></tr>
+<tr><td class="n">−1,5 – −1,99</td><td>molto secco</td></tr>
+<tr><td class="n">≤ −2,0</td><td>estremamente secco</td></tr>
+</table></div>
+<p>Classi di McKee et al. (1993). I valori sono limitati a circa ±4: oltre, la probabilità viene tagliata (<code>PROB_CLIP</code>) per non divergere.</p>
+
+<h2>Verificare il fit</h2>
+<pre><code>r = ars.adatta_distribuzione(valori_baseline, "gamma")   # anche "gaussian", "pearson3"
+r["KS_p_value"], r["AD_statistic"], r["AIC"], r["error_percent"]</code></pre>
+<p>Stesso fit dei metodi (per la Gamma: zeri come massa in zero, massima verosimiglianza con <code>loc=0</code> sui valori positivi).</p>
+<div class="box attenzione"><b>p-value indicativo</b><p>Il p-value del test KS è troppo ottimista, perché i parametri sono stimati sugli stessi dati (effetto Lilliefors). Drought-Scan ha la correzione bootstrap; qui non è stata portata.</p></div>
+
+<h2>Scelte da fare</h2>
+<ul>
+  <li><b>Baseline</b>: per l'SPI si raccomandano almeno 30 anni. Con meno anni (le stazioni più giovani) il fit è meno stabile; <code>f_gamma</code> avvisa sotto i 10 valori.</li>
+  <li><b>Trend</b>: lo z-score è calcolato sulla serie così com'è, senza rimuovere il trend.</li>
+  <li><b>z-score</b>: la deviazione standard è quella della popolazione (<code>ddof=0</code>), come in Drought-Scan.</li>
+</ul>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

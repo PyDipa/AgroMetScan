@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importare i dati grezzi · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Importare i dati grezzi</h1>
+<p class="sommario">Dai file di testo ARSIAL ai file meteo_&lt;anno&gt;.nc. Si fa una volta sola, e poi solo per aggiornare l'anno in corso.</p>
+
+<h2>I tre modi di importare</h2>
+<pre><code>ars.setup_data()                      # importa solo gli anni che non hanno ancora il .nc
+ars.setup_data(anni=[2024, 2025])     # rifà solo gli anni indicati
+ars.setup_data(sovrascrivi=True)      # rifà tutti gli anni da zero</code></pre>
+<div class="tab"><table>
+<tr><th>Situazione</th><th>Comando</th></tr>
+<tr><td>Prima volta</td><td><code>ars.setup_data()</code></td></tr>
+<tr><td>Nuovi dati dell'anno in corso</td><td><code>ars.setup_data(anni=[2026])</code> — gli anni indicati si rifanno sempre</td></tr>
+<tr><td>Dopo aver cambiato il codice di import</td><td><code>ars.setup_data(sovrascrivi=True)</code></td></tr>
+<tr><td>Un solo anno</td><td><code>ars.importa_anno(2024)</code> — sovrascrive sempre il .nc</td></tr>
+</table></div>
+<p>Ogni anno richiede circa 3 minuti. <code>setup_data</code> ritorna la lista degli anni processati.</p>
+
+<h2>Cosa fa l'import, passo per passo</h2>
+<ol>
+  <li><b>Metadati.</b> Legge <code>GRAN</code> e <code>SITI</code> e tiene solo le variabili del <a href="catalogo.html">catalogo</a>.</li>
+  <li><b>Misure.</b> Legge tutti i file <code>*.txt</code> dell'anno.</li>
+  <li><b>Tempo spostato di un'ora indietro.</b> In ARSIAL il timestamp è la <i>fine</i> dell'ora. Nel cubo è l'<b>inizio</b>: il valore delle 14:00 è quello dell'intervallo 14:00–15:00. L'ora è in UTC.</li>
+  <li><b>Flag.</b> <code>00</code> = dato buono; gli altri (<code>99</code>) = dato assente. Il programma verifica che dove il flag non è <code>00</code> la misura sia davvero vuota, e avvisa se trova dati con flag 99.</li>
+  <li><b>Zeri notturni.</b> Mette a 0 le ore notturne mancanti di radiazione ed eliofania: di notte il sole non c'è, lo zero è fisica e non una stima. Stampa quante ore ha riempito. Dettagli in <a href="qualita-decisioni.html">Qualità: decisioni</a>.</li>
+  <li><b>ETo.</b> Calcola l'ETo FAO-56 oraria (evapotraspirazione di riferimento) e la aggiunge come ultima variabile.</li>
+  <li><b>Scrittura.</b> Scrive il <code>.nc</code> con gli attributi <code>stamp="start"</code> e <code>notte="zero"</code>.</li>
+</ol>
+<div class="box nota"><b>Nota</b><p>L'ETo è l'unica variabile <b>calcolata</b>. Tutte le altre sono misurate.</p></div>
+
+<h2>Messaggi durante l'import</h2>
+<div class="tab"><table>
+<tr><th>Messaggio</th><th>Cosa significa</th></tr>
+<tr><td><code>ATTENZIONE ... record con flag 99 MA con dato</code></td><td>Alcuni dati hanno il flag di assente ma un valore. Va segnalato e controllato.</td></tr>
+<tr><td><code>Percorso grezzi non impostato</code></td><td>Manca <code>ars.imposta_percorsi(grezzi=...)</code>.</td></tr>
+<tr><td><code>Cartella grezzi non trovata</code></td><td>Dentro <code>grezzi</code> mancano le sottocartelle per anno.</td></tr>
+</table></div>
+<p>Ora puoi <a href="cubo.html">caricare il cubo</a>.</p>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

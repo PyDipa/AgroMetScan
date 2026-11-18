@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riferimento delle funzioni · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Riferimento delle funzioni</h1>
+<p class="sommario">Tutte le funzioni pubbliche, con la firma, cosa fanno e cosa ritornano. Si chiamano come <code>ars.nome(...)</code> dopo <code>import arsial as ars</code>, salvo dove indicato.</p>
+
+<h2>Percorsi e import</h2>
+<div class="funz"><code class="firma">imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None)</code>
+<p>Scrive <code>config.json</code> e crea la cartella dei dati. Si cambiano solo i percorsi indicati. Ritorna il dizionario dei percorsi. <a href="installazione.html">Guida</a></p></div>
+<div class="funz"><code class="firma">leggi_percorsi()</code>
+<p>Dizionario <code>{'grezzi', 'dati', 'esterni', 'analisi'}</code> di <code>Path</code>. Se <code>esterni</code> o <code>analisi</code> non sono impostati, sono cartelle accanto a <code>dati</code>.</p></div>
+<div class="funz"><code class="firma">setup_data(dir_grezzi=None, dir_dati=None, anni=None, sovrascrivi=False)</code>
+<p>Importa i grezzi e scrive i <code>meteo_&lt;anno&gt;.nc</code>. Senza <code>anni</code> salta gli anni già presenti; gli anni indicati si rifanno sempre. Ritorna la lista degli anni processati. <a href="importare.html">Guida</a></p></div>
+<div class="funz"><code class="firma">importa_anno(anno, dir_grezzi=None, dir_dati=None)</code>
+<p>Importa un anno e sovrascrive il suo <code>.nc</code>. Ritorna il percorso del file.</p></div>
+<div class="funz"><code class="firma">anni_disponibili(dir_dati=None)</code>
+<p>Lista degli anni che hanno già il <code>.nc</code>.</p></div>
+<div class="funz"><code class="firma">carica_cubo(anni=None, dir_dati=None)</code>
+<p>Legge i <code>.nc</code> e li unisce in un <code>Cubo</code>. Si ferma se un file è di una versione vecchia. <a href="cubo.html">Guida</a></p></div>
+
+<h2>Il Cubo</h2>
+<div class="funz"><code class="firma">Cubo.estrai(variabile, stazioni=None, inizio=None, fine=None)</code>
+<p>Serie <code>(ore, stazioni)</code> <code>float32</code> di una variabile; <code>fine</code> esclusa. <a href="esplorare.html#estrarre-una-variabile">Guida</a></p></div>
+<div class="funz"><code class="firma">Cubo.indice_stazione(stazioni=None)</code>
+<p>Posizioni nel cubo dei codici stazione ARSIAL indicati (tutte se <code>None</code>).</p></div>
+<div class="funz"><code class="firma">Cubo.indice_variabile(nome)</code>
+<p>Posizione della variabile nel cubo; errore se il nome non c'è.</p></div>
+<div class="funz"><code class="firma">Cubo.mappa_stazioni(**kw)</code>
+<p>Mappa del Lazio con le stazioni (argomenti di <code>plot_mappa_stazioni</code>, per esempio <code>etichette=False</code>).</p></div>
+<div class="funz"><code class="firma">Cubo.mappa_disponibilita(**kw)</code>
+<p>Mappa con colore = anni di serie, forma = set di variabili, x = dismessa. Ritorna <code>(figura, tabella per stazione)</code>. <a href="esplorare.html#disponibilita-dei-dati">Guida</a></p></div>
+<div class="funz"><code class="firma">Cubo.profilo_mensile(variabile, stazioni=None, unisci_stazioni=True, forza_plot=False,
+                     evidenzia_anni=None, ax=None, frac_min=0.8, n_min=5, titolo=None)</code>
+<p>Profilo mensile (media o cumulato secondo il catalogo): linee per anno o mediana e percentili. <a href="esplorare.html#profilo-mensile">Guida</a></p></div>
+
+<h2>Catalogo</h2>
+<div class="funz"><code class="firma">VARIABILI_CUBO</code>
+<p>Elenco dei nomi delle variabili del cubo.</p></div>
+<div class="funz"><code class="firma">leggi_specifica(nome)</code>
+<p><code>SpecVariabile(nome, unita, aggregazione)</code>; errore esplicito se la variabile non è catalogata. <a href="catalogo.html">Guida</a></p></div>
+<div class="funz"><code class="firma">variabili_senza_specifica()</code>
+<p>Variabili del cubo senza unità e regola (direzioni del vento, livelli diga, vento sfilato).</p></div>
+
+<h2>Aggregazione e statistiche</h2>
+<div class="funz"><code class="firma">aggrega(cubo, variabile, frequenza="M", frac_min=0.8, stazioni=None, copertura=True)</code>
+<p>Aggrega a giorno (<code>"D"</code>) o mese (<code>"M"</code>). Ritorna <code>(periodi, valori, frac_valida)</code>, con <code>valori</code> e <code>frac_valida</code> di forma <code>(periodi, stazioni)</code>. <a href="aggregare.html">Guida</a></p></div>
+<div class="funz"><code class="firma">mensile_per_anno(cubo, variabile, frac_min=0.8, stazioni=None)</code>
+<p>Ritorna <code>(anni, valori)</code> con <code>valori</code> di forma <code>(anni, 12, stazioni)</code>.</p></div>
+<div class="funz"><code class="firma">statistiche_profilo_mensile(cubo, variabile, stazioni=None, frac_min=0.8, n_min=5)</code>
+<p>Dizionario con <code>'p10'</code>, <code>'p25'</code>, <code>'p50'</code>, <code>'p75'</code>, <code>'p90'</code>, <code>'n'</code>, ognuno di 12 valori; percentili <code>NaN</code> dove ci sono meno di <code>n_min</code> valori.</p></div>
+
+<h2>Indici standardizzati</h2>
+<div class="funz"><code class="firma">calendario_mensile(periodi)</code> <code class="firma">calendario_annuale(anni)</code>
+<p>Calendario <code>m_cal</code> <code>(N, 2)</code> <code>[mese, anno]</code> da date mensili o da anni. <a href="indici.html">Guida</a></p></div>
+<div class="funz"><code class="firma">standardizza_serie(serie, m_cal, metodo=f_gamma, stride=1, m=1, tb1=None, tb2=None, n_min=None)</code>
+<p>Applica un metodo a ogni colonna di <code>serie</code> <code>(tempo, serie)</code>. Ritorna <code>(anni, indice, parametri)</code>.</p></div>
+<div class="funz"><code class="firma">f_gamma(prec, stride, m, m_cal, tb1, tb2, fit_params=None)</code>
+<p>SPI con Gamma a zero inflazionato. Ritorna <code>(idmesi_all, spi, coef, params)</code>; <code>params = (alpha, loc, beta, qq)</code>.</p></div>
+<div class="funz"><code class="firma">f_pearson3(balance, stride, m, m_cal, tb1, tb2, fit_params=None)</code>
+<p>SPEI con Pearson III. <code>params = (c, loc, scale)</code>.</p></div>
+<div class="funz"><code class="firma">f_gaussian(data, stride, m, m_cal, tb1, tb2, fit_params=None)</code>
+<p>z-score sulla baseline (dev. std. con <code>ddof=0</code>). <code>params = [media, dev_std]</code>.</p></div>
+<div class="funz"><code class="firma">adatta_distribuzione(dati, dist="gamma")</code>
+<p>Fit di <code>"gaussian"</code>, <code>"gamma"</code> o <code>"pearson3"</code> con KS, Anderson-Darling, AIC ed errore medio sulla CDF. Il p-value KS è indicativo.</p></div>
+<p class="dove">Modulo: <code>arsial.utils.standardizzazione</code> (anche <code>gamma_cdf_zi</code>, <code>gamma_ppf_zi</code>, <code>PROB_CLIP</code>, <code>METODI</code>).</p>
+
+<h2>Da griglia a poligoni</h2>
+<div class="funz"><code class="firma">pesi_poligoni(lat, lon, poligoni, maschera=None)</code>
+<p>Matrice <code>(poligoni, lat, lon)</code> con l'area (km²) di ogni cella di una griglia regolare dentro ogni poligono, calcolata in proiezione equivalente (EPSG:3035).</p></div>
+<div class="funz"><code class="firma">media_su_poligoni(campo, pesi)</code>
+<p>Media pesata di un campo <code>(tempo, lat, lon)</code> in ogni poligono; le celle <code>NaN</code> sono escluse e i pesi rinormalizzati. Ritorna <code>(tempo, poligoni)</code>.</p></div>
+<p class="dove">Modulo: <code>arsial.utils.spaziale</code>. Serve per dati su griglia (per esempio precipitazione da satellite o rianalisi) da riportare a comuni, province o bacini.</p>
+
+<h2>Qualità dei dati</h2>
+<div class="funz"><code class="firma">analisi_buchi(cubo, variabile, stazioni=None, per="anno", stampa=True)</code>
+<p>Per anno o per stazione: % mancante, quota dei bordi, ore dei buchi per lunghezza, giorni pieni, parziali, vuoti, scartati. <a href="qualita-strumenti.html#quanto-manca-analisi-buchi">Guida</a></p></div>
+<div class="funz"><code class="firma">elenco_buchi(cubo, variabile, stazioni=None)</code>
+<p>Ritorna <code>(buchi, ore_osservate)</code>: un DataFrame con una riga per buco interno.</p></div>
+<div class="funz"><code class="firma">analisi_buchi_stratificata(cubo, variabili=None, stazioni=None, stampa=True)</code>
+<p>Dizionario <code>{variabile: DataFrame dei buchi}</code>; stampa lunghezza × stagione e lunghezza × fascia.</p></div>
+<div class="funz"><code class="firma">concentrazione_buchi(buchi, n=10)</code>
+<p>Ore perse per (stazione, anno), in ordine decrescente.</p></div>
+<div class="funz"><code class="firma">nan_per_elevazione(cubo, variabile="Radiazione totale oraria", offset_utc=0, ok_min=0.5)</code>
+<p>% di ore senza dato e % di zeri per classe di elevazione del sole.</p></div>
+<div class="funz"><code class="firma">energia_persa_giorni(cubo, variabile="Radiazione totale oraria", ok_min=0.5, stampa=True)</code>
+<p>Una riga per stazione-giorno parziale con la quota di energia solare persa; stampa il confronto con la regola delle 20 ore.</p></div>
+<div class="funz"><code class="firma">gruppi_sensori(cubo, soglia=0.8, passo=7)</code>
+<p>Ritorna <code>(matrice di correlazione, gruppi)</code> dei dati mancanti tra variabili.</p></div>
+<div class="funz"><code class="firma">plot_mancanti_mensili(cubo, variabile, ax=None)</code> <code class="firma">plot_tipi_buchi(cubo, variabili=VARIABILI_BUCHI, risultati=None)</code>
+<code class="firma">plot_ora_mese(cubo, variabili=VARIABILI_BUCHI)</code> <code class="firma">plot_concentrazione_stazioni(cubo, variabili=VARIABILI_BUCHI, risultati=None, ax=None)</code>
+<p>Le figure A, B, C, D. Ritornano la figura. <a href="qualita-strumenti.html#le-figure-a-b-c-d">Guida</a></p></div>
+
+<h2>Sole, ETo, zeri notturni</h2>
+<div class="funz"><code class="firma">elevazione_sole(t_utc, lat, lon)</code>
+<p>Elevazione del sole (gradi) al centro dell'ora; <code>t_utc</code> = inizio ora in UTC. Formula approssimata (errore &lt; 20 minuti).</p></div>
+<div class="funz"><code class="firma">eto_fao56_oraria(cubo, lz_e=0.0, t_off_h=0.5)</code>
+<p>ETo FAO-56 Penman-Monteith oraria (mm/h). Ritorna <code>(ETo, Ra, Rso)</code>, ognuno <code>(tempo, stazioni)</code>.</p></div>
+<div class="funz"><code class="firma">riempi_notte_con_zero(cubo, soglia=-10.0, ok_min=0.5)</code>
+<p>Scrive 0 nelle ore notturne mancanti di radiazione ed eliofania; modifica <code>cubo.dati</code> e ritorna le ore riempite.</p></div>
+
+<h2>Grafici</h2>
+<div class="funz"><code class="firma">plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=True, ...)</code>
+<p>Usata da <code>cubo.mappa_stazioni</code>.</p></div>
+<div class="funz"><code class="firma">plot_mappa_disponibilita(cubo, ultimi_anni=5, etichette=False, ax=None, stampa=True)</code>
+<p>Usata da <code>cubo.mappa_disponibilita</code>.</p></div>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esplorare i dati · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Esplorare i dati</h1>
+<p class="sommario">Dove sono le stazioni, come estrarre una serie, come guardare il profilo mensile e la disponibilità dei dati.</p>
+
+<h2>Dove sono le stazioni</h2>
+<pre><code>cubo.mappa_stazioni()                  # Lazio con le stazioni e il loro codice
+cubo.mappa_stazioni(etichette=False)   # senza i codici</code></pre>
+
+<h2>Estrarre una variabile</h2>
+<pre><code>stazioni = [38, 39, 40]
+temp = cubo.estrai("Temperatura media oraria a 2 m",
+                   stazioni=stazioni,
+                   inizio="2024-03-01", fine="2024-04-01")   # fine esclusa
+temp.shape      # (ore, stazioni)</code></pre>
+<p>Il risultato è un array NumPy: ore sulle righe, stazioni sulle colonne. Senza <code>stazioni</code> prende tutte le stazioni; senza <code>inizio</code> e <code>fine</code> tutto il periodo.</p>
+
+<h2>Più variabili insieme</h2>
+<p><code>estrai</code> fa una variabile alla volta. Per più variabili si convertono i nomi in posizioni e si usa <code>np.ix_</code>:</p>
+<pre><code>import numpy as np
+
+variabili = ["Temperatura media oraria a 2 m",
+             "Precipitazione oraria",
+             "Umidità relativa aria a 2 m media oraria"]
+
+ti = (cubo.tempi >= np.datetime64("2024-03-01")) & (cubo.tempi < np.datetime64("2024-04-01"))
+vi = [cubo.indice_variabile(v) for v in variabili]
+si = cubo.indice_stazione(stazioni)
+
+x = cubo.dati[np.ix_(ti, vi, si)]      # forma (ore, 3 variabili, 3 stazioni)</code></pre>
+
+<h2>Una serie sola, anche come tabella</h2>
+<pre><code>import pandas as pd
+
+pioggia_39 = x[:, 1, 1]                # variabile 1 (precipitazione), stazione 39 (seconda della lista)
+tempi = cubo.tempi[ti]
+
+df = pd.DataFrame(x[:, :, 0], index=tempi, columns=variabili)    # stazione 38
+df.describe()</code></pre>
+
+<h2>Profilo mensile</h2>
+<pre><code>v = "Temperatura media oraria a 2 m"
+
+cubo.profilo_mensile(v, stazioni=38)                                # una stazione: una linea per anno
+cubo.profilo_mensile(v, stazioni=[38, 39, 40])                      # poche stazioni unite (pooled)
+cubo.profilo_mensile(v, stazioni=[38, 39], unisci_stazioni=False)   # una figura per stazione
+cubo.profilo_mensile(v)                                             # tutte: mediana e percentili
+cubo.profilo_mensile(v, evidenzia_anni=[2025])                      # un anno sopra le bande</code></pre>
+<h3>Come si legge</h3>
+<ul>
+  <li>Con <b>almeno 5 valori per mese</b> (anni × stazioni): la linea grigia spessa è la mediana, la banda grigia il 25–75° percentile, la banda chiara il 10–90°. La soglia si cambia con <code>n_min</code>.</li>
+  <li>Con <b>meno di 5 valori</b>: una linea per anno.</li>
+  <li>Un mese vale solo se ha almeno l'80% delle ore con dato (<code>frac_min=0.8</code>).</li>
+  <li>Media o somma si scelgono dal <a href="catalogo.html">catalogo</a>: temperatura = media, precipitazione = somma.</li>
+  <li>Il titolo dice cosa è stato unito, per esempio <code>5 stazioni unite, anno 2024, n per mese: 5-5</code>.</li>
+</ul>
+<p>Altri argomenti: <code>forza_plot</code>, <code>ax</code> (per disegnare in un pannello esistente), <code>titolo</code>.</p>
+
+<h2>Disponibilità dei dati</h2>
+<pre><code>fig, per_stazione = cubo.mappa_disponibilita(ultimi_anni=5)
+per_stazione.index[per_stazione.dismessa]      # stazioni dismesse</code></pre>
+<p>Mappa delle stazioni con:</p>
+<ul>
+  <li><b>colore</b> = anni di serie dal primo all'ultimo dato: ≤5 rosso, 6–10 arancione, 11–15 giallo, 16–20 verde chiaro, &gt;20 verde scuro;</li>
+  <li><b>forma</b> = variabili misurate: cerchio = base (temperatura media, minima, massima, precipitazione, umidità); quadrato = base + radiazione totale; diamante = base + radiazione + eliofania + PAR;</li>
+  <li><b>x nera sottile</b> = stazione dismessa, cioè senza nessun dato negli ultimi <code>ultimi_anni</code> anni.</li>
+</ul>
+<p>Stampa anche la classifica delle variabili dalla più alla meno monitorata (ETo esclusa; <code>stampa=False</code> per non stamparla). Ritorna la figura e una tabella con anni di serie, set di variabili e stato di dismissione di ogni stazione.</p>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installazione e percorsi · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Installazione e percorsi</h1>
+<p class="sommario">Come installare la libreria e indicarle, una volta per tutte, dove stanno i dati grezzi e dove scrivere i file .nc.</p>
+
+<h2>Installazione</h2>
+<p>Dalla cartella principale del progetto:</p>
+<pre><code class="testo">pip install -e .</code></pre>
+<p>Serve Python 3.10 o più recente. Le librerie necessarie vengono installate in automatico: numpy, pandas, matplotlib, xarray, netCDF4, geopandas, scipy, platformdirs.</p>
+<p>Nel codice si importa così:</p>
+<pre><code>import arsial as ars</code></pre>
+
+<h2>Le due cartelle</h2>
+<div class="tab"><table>
+<tr><th>Cartella</th><th>Cosa contiene</th></tr>
+<tr><td><code>grezzi</code></td><td>I dati ARSIAL originali. Dentro ci sono le sottocartelle <code>2000/</code>, <code>2001/</code>, … una per anno.</td></tr>
+<tr><td><code>dati</code></td><td>Dove la libreria scrive i file <code>meteo_&lt;anno&gt;.nc</code>. Se non esiste viene creata.</td></tr>
+</table></div>
+
+<h2>Impostare i percorsi</h2>
+<p>Si fa una volta sola:</p>
+<pre><code>ars.imposta_percorsi(
+    grezzi="/percorso/dei/dati/grezzi",
+    dati="/percorso/dove/salvare/i/nc",
+)</code></pre>
+<p>I percorsi vengono salvati nel file <code>src/arsial/utils/config.json</code>. Dalla volta dopo non serve ripeterli.</p>
+<div class="box attenzione"><b>Attenzione</b><p><code>config.json</code> contiene percorsi personali: non va su git (è già in <code>.gitignore</code>).</p></div>
+
+<h3>Controllare e cambiare i percorsi</h3>
+<pre><code>ars.leggi_percorsi()                       # cosa è salvato
+ars.imposta_percorsi(dati="/altra/cartella")   # cambia solo 'dati', 'grezzi' resta com'è</code></pre>
+<pre class="uscita"><code>{'grezzi': PosixPath('/Users/.../arsial'), 'dati': PosixPath('/Users/.../data'), ...}</code></pre>
+
+<h2>Come devono essere i grezzi</h2>
+<p>Ogni cartella anno contiene:</p>
+<ul>
+  <li>i file <code>*.txt</code> con le misure, a colonne di larghezza fissa: codice stazione, codice variabile, data e ora, valore, flag;</li>
+  <li>il file <code>MASE_L1_GRAN_*.csv</code>, con l'elenco delle grandezze (codice e nome delle variabili);</li>
+  <li>il file <code>MASE_L1_SITI_*.csv</code>, con i dati delle stazioni (latitudine, longitudine, altitudine, provincia).</li>
+</ul>
+<pre><code class="testo">grezzi/
+├── 2000/
+│   ├── MASE_L1_GRAN_....csv
+│   ├── MASE_L1_SITI_....csv
+│   └── *.txt
+├── 2001/
+└── ...</code></pre>
+<p>Ora puoi <a href="importare.html">importare i grezzi</a>.</p>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>
