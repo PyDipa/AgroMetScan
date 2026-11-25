@@ -7,6 +7,7 @@ Flusso tipico:
 """
 import datetime as dt
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +26,8 @@ _ENC        = "ISO-8859-1"
 
 # import arsial.utils.data_io as dio
 # _CONFIG_FILE = Path(dio._CONFIG_FILE)
-_CONFIG_FILE = Path(__file__).parent / "config.json"
+# ARSIAL_CONFIG (variabile d'ambiente) indica un altro config.json, es. quello dei dati sintetici
+_CONFIG_FILE = Path(os.environ.get("ARSIAL_CONFIG") or Path(__file__).parent / "config.json").expanduser()
 
 
 # ======================================================================

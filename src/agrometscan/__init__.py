@@ -13,6 +13,7 @@ from .utils.data_io import (imposta_percorsi, leggi_percorsi, setup_data, carica
 from .utils.standardizzazione import (f_gamma, f_pearson3, f_gaussian, standardizza_serie, calendario_mensile,
                                       calendario_annuale, adatta_distribuzione)
 from .utils.spaziale import pesi_poligoni, media_su_poligoni
+from .utils.sintetico import crea_cubo_sintetico
 
 __all__ = [
     "Cubo", "SpecVariabile", "leggi_specifica", "SPECIFICHE", "VARIABILI_CUBO",
@@ -23,7 +24,7 @@ __all__ = [
     "plot_ora_mese", "plot_concentrazione_stazioni", "VARIABILI_BUCHI",
     "eto_fao56_oraria", "riempi_notte_con_zero", "elevazione_sole",
     "imposta_percorsi", "leggi_percorsi", "setup_data", "carica_cubo", "importa_anno",
-    "anni_disponibili",
+    "anni_disponibili", "crea_cubo_sintetico",
     "f_gamma", "f_pearson3", "f_gaussian", "standardizza_serie", "calendario_mensile", "calendario_annuale",
     "adatta_distribuzione", "pesi_poligoni", "media_su_poligoni",
 ]
