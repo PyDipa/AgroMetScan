@@ -19,6 +19,10 @@ STIMATE da queste, quindi buone per provare il codice ma non per studiare relazi
   direzione scalare = vettoriale; direzione prevalente = vettoriale in 8 settori; vento sfilato in km.
 Restano NaN: suolo (non e' nei file ERA5 usati), livelli diga, durata della pioggia intensa.
 """
+# DA FARE prima di mettere la libreria online (idea, da decidere): separare
+#   - ERA5-Land (celle_vicine, era5_orario): modulo a parte, serve anche a valida_era5l.py
+#   - buchi noti (elenco_difetti, applica_difetti): valgono per qualunque cubo
+#   - cubo sintetico per l'utente: generato a caso con seed fisso, senza ERA5 ne' cubo vero
 import datetime as dt
 from pathlib import Path
 
