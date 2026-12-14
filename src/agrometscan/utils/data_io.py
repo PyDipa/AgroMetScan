@@ -39,12 +39,14 @@ def leggi_percorsi() -> dict:
     legge config.json ogni volta che serve
     serve in importa_anno, setup_data, carica_cubo etc
     Restituisce dizionario {'grezzi': Path|None, 'dati': Path, 'esterni': Path, 'analisi': Path}
-    letti da config.json. Se 'esterni' o 'analisi' mancano, sono cartelle sorelle di 'dati'."""
+    letti da config.json. Se 'esterni' o 'analisi' mancano, sono cartelle sorelle di 'dati'.
+    Se esiste la variabile d'ambiente ARSIAL_DATA, 'dati' viene da li' (es. nel container Docker)."""
     cfg = {"grezzi": None, "dati": None, "esterni": None, "analisi": None}
     if _CONFIG_FILE.exists():
         cfg.update(json.loads(_CONFIG_FILE.read_text()))
 
-    dati = Path(cfg["dati"] or str(_CONFIG_FILE.parent / "data")).expanduser()
+    # ARSIAL_DATA (variabile d'ambiente, es. nel container Docker) vince su config.json
+    dati = Path(os.environ.get("ARSIAL_DATA") or cfg["dati"] or str(_CONFIG_FILE.parent / "data")).expanduser()
     return {
         "grezzi":  Path(cfg["grezzi"]).expanduser() if cfg["grezzi"] else None,
         "dati":    dati,
