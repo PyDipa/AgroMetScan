@@ -52,6 +52,23 @@ cubo.meta['lat'].shape     # (S,)</code></pre></div>
 cubo.indice_stazione(38)                      # array([0]): la stazione 38 è in posizione 0
 cubo.indice_variabile("Precipitazione oraria")  # posizione della variabile</code></pre>
 <div class="box nota"><b>Regola d'uso</b><p>Si lavora sempre <b>per nome</b>: codice stazione e nome della variabile. Gli indici numerici servono solo dentro la libreria o per estrarre più variabili insieme (vedi <a href="esplorare.html#piu-variabili-insieme">Esplorare</a>).</p></div>
+
+<h2>Metadati di una stazione</h2>
+<p>I metadati stanno in due dizionari. Per vedere cosa contengono:</p>
+<pre><code>cubo.meta.keys()         # dict_keys(['lat', 'lon', 'alt'])
+cubo.attributi.keys()    # dict_keys(['provincia', 'anni'])</code></pre>
+<p>Gli array per stazione (<code>cod_stazione</code>, <code>lat</code>, <code>lon</code>, <code>alt</code>, <code>provincia</code>) hanno tutti lo stesso ordine: si ricava la posizione <code>idx</code> dal codice e la si usa su ognuno.</p>
+<div class="box esempio"><b>Esempio</b><p>Ispezionare la stazione con codice 59:</p>
+<pre><code>idx = cubo.indice_stazione(59)[0]    # dal codice ARSIAL alla posizione nel cubo
+
+cod_stazione = cubo.cod_stazione[idx]
+provincia_stazione = cubo.attributi["provincia"][idx]
+print(f"codice stazione: {cod_stazione}")
+print(f"provincia: {provincia_stazione}")
+
+for k, v in cubo.meta.items():       # lat, lon, alt
+    print(k, v[idx])</code></pre></div>
+<div class="box nota"><b>Attenzione</b><p><code>cubo.attributi['anni']</code> è l'elenco degli anni caricati e vale per tutto il cubo: non va indicizzato con <code>idx</code>. Se un metadato manca, le coordinate e l'altitudine sono <code>NaN</code> e la provincia è una stringa vuota.</p></div>
 </main>
 <aside class="toc"></aside>
 </div>
