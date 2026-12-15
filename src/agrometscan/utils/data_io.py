@@ -249,22 +249,35 @@ def anni_disponibili(dir_dati=None) -> list:
     return sorted(int(f.stem.split("_")[1]) for f in dir_dati.glob("meteo_*.nc"))
 
 
-def carica_cubo(anni=None, dir_dati=None) -> Cubo:
+def carica_cubo(anni=None, dir_dati=None, variabili=None) -> Cubo:
     """Legge i .nc gia' pronti e li unisce in un unico Cubo.
 
     anni     : lista di anni da caricare (default: tutti i .nc presenti)
     dir_dati : cartella dei .nc (default da leggi_percorsi)
+    variabili: lista di nomi da caricare, per usare meno memoria (default: tutte). L'ordine resta quello di
+               VARIABILI_CUBO; in un cubo ridotto cercare le variabili per nome (cubo.estrai), non per posizione.
+
+    I valori si leggono un anno alla volta, direttamente nel cubo: in memoria c'e' il cubo piu' un solo anno.
     """
     dir_dati = Path(dir_dati) if dir_dati is not None else leggi_percorsi()["dati"]
     anni = sorted(anni) if anni is not None else anni_disponibili(dir_dati)
 
-    # apro i .nc degli anni richiesti
+    if isinstance(variabili, str):
+        variabili = [variabili]
+    ignote = set(variabili or []) - set(VARIABILI_CUBO)
+    if ignote:
+        raise ValueError(f"Variabili non presenti nel cubo: {sorted(ignote)}")
+    nomi = [v for v in VARIABILI_CUBO if variabili is None or v in variabili]
+    vi = [VARIABILI_CUBO.index(v) for v in nomi]
+
+    # primo giro: controlli, assi e metadati di ogni anno (senza i valori)
     dsets = []
     for y in anni:
         nc = dir_dati / f"meteo_{y}.nc"
         if not nc.exists():
             raise FileNotFoundError(f"Cubo mancante: {nc}\nEsegui ars.importa_anno({y}) per crearlo.")
-        d = xr.load_dataset(nc)
+        with xr.open_dataset(nc) as f:
+            d = f.drop_vars("value").load()
         if d.attrs.get("stamp") != "start":   # .nc vecchi: timestamp a fine ora
             raise ValueError(f"{nc.name} ha timestamp a fine ora: rifallo con ars.importa_anno({y})")
         if d.attrs.get("notte") != "zero":    # .nc senza zeri notturni di radiazione/eliofania (ne' ETo notturna)
@@ -280,17 +293,19 @@ def carica_cubo(anni=None, dir_dati=None) -> Cubo:
     stazioni = np.unique(np.concatenate([d["station"].values for d in dsets]))
 
     # pre-allocazione e riempimento anno per anno
-    shape = (len(tempi), len(VARIABILI_CUBO), len(stazioni))
+    shape = (len(tempi), len(nomi), len(stazioni))
     valori = np.full(shape, np.nan, dtype=np.float32)
     meta   = {k: np.full(len(stazioni), np.nan) for k in ("lat", "lon", "alt")}
     prov   = np.full(len(stazioni), "", dtype=object)
 
-    for d in dsets:
+    # secondo giro: i valori, un anno alla volta
+    for y, d in zip(anni, dsets):
         t0 = np.searchsorted(tempi, d["time"].values[0])    # posizione dell'anno nell'asse globale
         ti = slice(t0, t0 + len(d["time"]))
         si = np.searchsorted(stazioni, d["station"].values)  # posizione delle sue stazioni
 
-        valori[ti, :, si] = d["value"].values
+        with xr.open_dataset(dir_dati / f"meteo_{y}.nc") as f:
+            valori[ti, :, si] = f["value"].isel(variable=vi).values
 
         # coordinate stazioni: l'anno piu' recente vince (se ha il dato)
         for k in meta:
@@ -298,6 +313,6 @@ def carica_cubo(anni=None, dir_dati=None) -> Cubo:
             meta[k][si] = np.where(np.isfinite(x), x, meta[k][si])
         prov[si] = np.where(d["province"].values != "", d["province"].values, prov[si])
 
-    return Cubo(valori, tempi, VARIABILI_CUBO, stazioni,
+    return Cubo(valori, tempi, nomi, stazioni,
                 meta=meta,
                 attributi={"provincia": prov, "anni": anni})
