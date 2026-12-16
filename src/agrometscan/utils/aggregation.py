@@ -67,14 +67,15 @@ def aggrega(cubo, variabile, frequenza="M", frac_min=0.8, stazioni=None, copertu
         x = np.where(ok_g[(cubo.tempi.astype("datetime64[D]") - giorni[0]).astype(int)], x, np.nan)
     # per ogni timestamp orario scrive anno-mese di appartenenza
     chiavi = cubo.tempi.astype(_UNITA[frequenza])
-    periodi, inv = np.unique(chiavi, return_inverse=True)
+    periodi, inizio = np.unique(chiavi, return_index=True)      # tempi ordinati: ogni periodo e' un blocco di righe
+    fine = np.append(inizio[1:], len(x))
     attese = _ore_attese(periodi, frequenza)
 
     S = x.shape[1]
     valori = np.full((len(periodi), S), np.nan)
     frac = np.zeros((len(periodi), S))
     for p in range(len(periodi)):
-        blk = x[inv == p]
+        blk = x[inizio[p]:fine[p]]
         ok = np.isfinite(blk)
         n = ok.sum(axis=0)
         frac[p] = n / attese[p]

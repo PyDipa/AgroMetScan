@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 from ..catalog import leggi_specifica
 from ..core import Cubo
 from .aggregation import aggrega
-from .sintetico import celle_vicine
+from .sintetico import celle_vicine, era5_orario
 
 GRUPPI_ESTREMI = (("peggiori", "nsmallest", "tab:orange"), ("migliori", "nlargest", "tab:blue"))
 
@@ -46,6 +46,30 @@ def quota_celle_da_era5(lat_c, lon_c, passo, dir_era5, anno):
             if ri.any() and co.any():
                 out[k] = np.nanmean(q[np.ix_(ri, co)])
     return out
+
+
+def era5_come_cubo(cubo, dir_era5, anni, variabili):
+    """ERA5-Land nelle celle di terra piu' vicine, sugli stessi assi di `cubo` (timestamp a inizio ora).
+    variabili: nomi del cubo ricavabili da ERA5 (vedi era5_orario).
+    Ritorna (era, celle): era = Cubo; celle = DataFrame con distanza e quota della cella (stimata dalla pressione)."""
+    with xr.open_dataset(f"{dir_era5}/{anni[0]}.nc") as d:
+        la, lo = d["latitude"].values, d["longitude"].values
+        terra = np.isfinite(d["t2m"].isel(time=0).values)
+        sp = d["sp"].mean("time").values / 100
+    ok = np.isfinite(cubo.meta["lat"]) & np.isfinite(cubo.meta["lon"])     # stazioni senza coordinate: restano NaN
+    ri, co, dist = celle_vicine(cubo.meta["lat"][ok], cubo.meta["lon"][ok], la, lo, terra)
+    quota = quota_standard(sp[ri, co])                                       # atmosfera standard
+
+    dati = np.full((len(cubo.tempi), len(variabili), len(cubo.cod_stazione)), np.nan, dtype=np.float32)
+    for anno in anni:
+        tempi, valori = era5_orario(dir_era5, anno, ri, co)
+        _, i_cubo, i_era = np.intersect1d(cubo.tempi, tempi.astype("datetime64[ns]"), return_indices=True)
+        for k, v in enumerate(variabili):
+            dati[np.ix_(i_cubo, [k], np.where(ok)[0])] = valori[v][i_era][:, None, :]
+        print(f"ERA5-Land {anno}", flush=True)
+    celle = pd.DataFrame({"cod_st": cubo.cod_stazione[ok], "cella": ri * len(lo) + co, "distanza_km": dist,
+                          "quota_cella": quota, "dislivello": cubo.meta["alt"][ok] - quota})
+    return Cubo(dati, cubo.tempi, variabili, cubo.cod_stazione, attributi={"anni": anni}), celle
 
 
 def griglia_mensile_come_stazioni(cubo, file, variabile, anni, nome_lat="lat", nome_lon="lon", terra=None,
