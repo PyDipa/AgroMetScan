@@ -21,6 +21,7 @@ from ..core import Cubo
 from .aggregation import aggrega
 from .sintetico import celle_vicine, era5_orario
 
+TOLL = 1e-3       # gradi: le coordinate E-OBS sono spostate di 0.00014, con meno si perdono 3 dei 4 punti ERA5-Land ai bordi
 GRUPPI_ESTREMI = (("peggiori", "nsmallest", "tab:orange"), ("migliori", "nlargest", "tab:blue"))
 
 
@@ -42,7 +43,7 @@ def quota_celle_da_era5(lat_c, lon_c, passo, dir_era5, anno):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)                       # cella tutta in mare: NaN
         for k, (a, b) in enumerate(zip(lat_c, lon_c)):
-            ri, co = np.abs(la - a) <= passo / 2 + 1e-6, np.abs(lo - b) <= passo / 2 + 1e-6
+            ri, co = np.abs(la - a) <= passo / 2 + TOLL, np.abs(lo - b) <= passo / 2 + TOLL
             if ri.any() and co.any():
                 out[k] = np.nanmean(q[np.ix_(ri, co)])
     return out
@@ -72,14 +73,32 @@ def era5_come_cubo(cubo, dir_era5, anni, variabili):
     return Cubo(dati, cubo.tempi, variabili, cubo.cod_stazione, attributi={"anni": anni}), celle
 
 
+def leggi_berkeley(file, anni):
+    """File originale Berkeley Earth mensile (anomalia + climatologia 1951-1980, tempo in anni decimali a meta' mese).
+    Ritorna un Dataset con t2m assoluta (gradi C), solo gli anni chiesti, e land_mask."""
+    with xr.open_dataset(file, decode_times=False) as d:
+        t = d["time"].values
+        anno = np.floor(t).astype(int)
+        mese = np.round((t - anno) * 12 + 0.5).astype(int)                   # 1750.0417 = gennaio 1750
+        if mese.min() < 1 or mese.max() > 12 or not np.all(np.diff(anno * 12 + mese) == 1):
+            raise ValueError(f"asse temporale inatteso in {file}")
+        i = np.flatnonzero((anno >= min(anni)) & (anno <= max(anni)))
+        t2m = d["temperature"].isel(time=i).values + d["climatology"].values[mese[i] - 1]
+        return xr.Dataset({"t2m": (("time", "latitude", "longitude"), t2m),
+                           "land_mask": (("latitude", "longitude"), d["land_mask"].values)},
+                          coords={"time": pd.to_datetime({"year": anno[i], "month": mese[i], "day": 1}).values,
+                                  "latitude": d["latitude"].values, "longitude": d["longitude"].values})
+
+
 def griglia_mensile_come_stazioni(cubo, file, variabile, anni, nome_lat="lat", nome_lon="lon", terra=None,
                                   dir_era5=None):
     """Dataset mensile su griglia regolare nella cella di terra piu' vicina a ogni stazione.
 
+    file    : percorso del NetCDF, oppure un Dataset gia' aperto (es. da leggi_berkeley)
     terra   : (lat, lon) bool; default = celle con almeno un valore negli anni scelti
     dir_era5: cartella ERA5-Land orario, solo per stimare la quota delle celle (senza: dislivello NaN)
     Ritorna (mesi datetime64[M] (M,), valori (M, S) float64, celle). Stazioni senza coordinate: NaN e fuori da celle."""
-    with xr.open_dataset(file) as d:
+    with (file if isinstance(file, xr.Dataset) else xr.open_dataset(file)) as d:
         x = d[variabile].sel(time=slice(f"{min(anni)}-01-01", f"{max(anni)}-12-31"))
         la, lo = d[nome_lat].values, d[nome_lon].values
         mesi = x["time"].values.astype("datetime64[M]")
@@ -99,6 +118,48 @@ def griglia_mensile_come_stazioni(cubo, file, variabile, anni, nome_lat="lat", n
     return mesi, valori, celle
 
 
+def file_eobs(dir_eobs, sigla):
+    return f"{dir_eobs}/{sigla}_lazio_0.1deg_v34.0e.nc"
+
+
+def celle_eobs(cubo, anni, dir_eobs, dir_era5):
+    """Cella di terra E-OBS piu' vicina a ogni stazione (griglia di tg, uguale per tutti i file).
+    Terra = celle con almeno un valore nel primo anno. La quota della cella e' la media delle celle ERA5-Land che ci
+    cadono dentro. Ritorna (st, ri, co, celle)."""
+    with xr.open_dataset(file_eobs(dir_eobs, "tg")) as d:
+        la, lo = d["latitude"].values, d["longitude"].values
+        primo = d["tg"].sel(time=slice(f"{min(anni)}-01-01", f"{min(anni)}-12-31")).values
+    terra = np.isfinite(primo).any(0)
+    st = np.isfinite(cubo.meta["lat"]) & np.isfinite(cubo.meta["lon"])
+    ri, co, dist = celle_vicine(cubo.meta["lat"][st], cubo.meta["lon"][st], la, lo, terra)
+    quota = quota_celle_da_era5(la[ri], lo[co], abs(la[1] - la[0]), dir_era5, min(anni))
+    celle = pd.DataFrame({"cod_st": cubo.cod_stazione[st], "cella": ri * len(lo) + co, "distanza_km": dist,
+                          "quota_cella": quota, "dislivello": cubo.meta["alt"][st] - quota})
+    return st, ri, co, celle
+
+
+def eobs_alle_stazioni(sigla, st, ri, co, n_stazioni, anni, dir_eobs):
+    """Serie giornaliera E-OBS nelle celle delle stazioni: legge solo quei punti. Ritorna (giorni datetime64[D], (G, S))."""
+    with xr.open_dataset(file_eobs(dir_eobs, sigla)) as d:
+        x = d[sigla].sel(time=slice(f"{min(anni)}-01-01", f"{max(anni)}-12-31"))
+        punti = x.isel(latitude=xr.DataArray(ri, dims="st"), longitude=xr.DataArray(co, dims="st")).values
+        giorni = x["time"].values.astype("datetime64[D]")
+    valori = np.full((len(giorni), n_stazioni), np.nan)
+    valori[:, st] = punti
+    return giorni, valori
+
+
+def riduci_al_mare(p, t, quota):
+    """Pressione alla quota della stazione (hPa) -> livello del mare, con la temperatura della stazione (gradi C)."""
+    with np.errstate(all="ignore"):
+        return p * (1 - 0.0065 * quota / (t + 0.0065 * quota + 273.15)) ** -5.257
+
+
+def porta_in_quota(p_mare, t, quota):
+    """Inverso di riduci_al_mare: pressione al livello del mare (hPa) -> quota della stazione."""
+    return p_mare / riduci_al_mare(1.0, t, quota)
+
+
 def mensile(cubo, variabile, x, frac_min=0.8, riporta_al_mese=False):
     """Aggrega x (T, S) al mese con aggrega (regole di copertura della libreria). Ritorna (mesi datetime64[M], (M, S)).
     riporta_al_mese: divide per la frazione di ore valide, cioe' stima il totale del mese intero. Serve per le
@@ -111,11 +172,23 @@ def mensile(cubo, variabile, x, frac_min=0.8, riporta_al_mese=False):
     return mesi, v
 
 
-def giornaliero(cubo, variabile, x):
-    """Aggrega x (T, S) al giorno con aggrega (regole di copertura della libreria)."""
+def giornaliero(cubo, variabile, x, frac_min=0.8):
+    """Aggrega x (T, S) al giorno con aggrega (regole di copertura della libreria). frac_min=1: solo giorni di 24 ore."""
     c = Cubo(x[:, None, :], cubo.tempi, [variabile], cubo.cod_stazione)
-    giorni, v, _ = aggrega(c, variabile, "D")
+    giorni, v, _ = aggrega(c, variabile, "D", frac_min=frac_min)
     return giorni, v
+
+
+def al_mese(x, giorni, frac_min, somma):
+    """Da giornaliero a mensile: media dei giorni validi; per la pioggia il totale riportato al mese intero (media x giorni
+    del mese). Mese tenuto se ha almeno frac_min dei giorni. Tmax e Tmin: media delle massime e delle minime del giorno."""
+    mesi, inizio = np.unique(giorni.astype("datetime64[M]"), return_index=True)
+    quanti = np.diff(np.append(inizio, len(giorni)))[:, None]
+    ok = np.isfinite(x)
+    n = np.add.reduceat(ok, inizio, axis=0, dtype=float)
+    with np.errstate(all="ignore"):
+        media = np.add.reduceat(np.where(ok, x, 0.0), inizio, axis=0) / n
+    return mesi, np.where(n / quanti >= frac_min - 1e-9, media * (quanti if somma else 1), np.nan)
 
 
 def coppie(cubo, rif, variabile):
