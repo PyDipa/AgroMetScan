@@ -65,3 +65,38 @@ def media_su_poligoni(campo, pesi):
     with np.errstate(invalid="ignore", divide="ignore"):
         out = np.where(peso > 0, somma / peso, np.nan)
     return out[0] if uno else out
+
+
+# ====================================================================================
+# da punti a mappa di isolinee
+# ====================================================================================
+def superficie(lat, lon, valori, regione, passo_km=2.0, distanza_max=25.0, lisciature=(0.01, 0.1, 1, 10, 100)):
+    """Superficie liscia (thin-plate spline) per i punti, da disegnare a isolinee dentro `regione` (GeoDataFrame).
+    La lisciatura e' quella con l'errore piu' basso togliendo un punto alla volta (leave-one-out).
+    Ritorna (lon2d, lat2d, z, errore): z NaN fuori dalla regione e a piu' di distanza_max km dal punto piu' vicino; errore =
+    RMSE leave-one-out, cioe' quanto si sbaglia in media dove non c'e' una stazione."""
+    import geopandas as gpd
+    from pyproj import Transformer
+    from scipy.interpolate import RBFInterpolator
+    from scipy.spatial import cKDTree
+    from shapely import contains_xy
+
+    va, vieni = (Transformer.from_crs(a, b, always_xy=True) for a, b in (("EPSG:4326", CRS_AREE), (CRS_AREE, "EPSG:4326")))
+    xy = np.column_stack(va.transform(np.asarray(lon), np.asarray(lat))) / 1000          # km
+    v = np.asarray(valori, float)
+    base = dict(kernel="thin_plate_spline", degree=1)
+    errori = []
+    for s in lisciature:
+        via = [RBFInterpolator(np.delete(xy, i, 0), np.delete(v, i), smoothing=s * 1000, **base)(xy[i:i + 1])[0] for i in range(len(v))]
+        errori.append(np.sqrt(np.mean((np.array(via) - v) ** 2)))
+    k = int(np.argmin(errori))
+
+    forma = gpd.GeoSeries(regione.geometry.to_crs(CRS_AREE).make_valid().values, crs=CRS_AREE).union_all()
+    x0, y0, x1, y1 = np.array(forma.bounds) / 1000
+    gx, gy = np.meshgrid(np.arange(x0, x1 + passo_km, passo_km), np.arange(y0, y1 + passo_km, passo_km))
+    punti = np.column_stack([gx.ravel(), gy.ravel()])
+    z = RBFInterpolator(xy, v, smoothing=lisciature[k] * 1000, **base)(punti).reshape(gx.shape)
+    fuori = ~contains_xy(forma.buffer(passo_km * 1500), gx * 1000, gy * 1000)              # un po' oltre il bordo, poi si ritaglia
+    z[fuori | (cKDTree(xy).query(punti)[0].reshape(gx.shape) > distanza_max)] = np.nan
+    lon2d, lat2d = vieni.transform(gx * 1000, gy * 1000)
+    return lon2d, lat2d, z, errori[k]
