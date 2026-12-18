@@ -1,7 +1,6 @@
 """Confronto tra le stazioni e un dataset esterno su griglia (ERA5-Land, Berkeley Earth, BIGBANG, ...).
 
-Funzioni comuni agli script src/valida_*.py: ogni script porta il dataset sugli assi delle stazioni e poi
-chiama queste funzioni, una per cella.
+Prima si porta il dataset sugli assi delle stazioni, poi si chiamano queste funzioni, una per tabella o figura.
 
 Convenzioni
   o, s   : stazioni (osservato) e dataset di riferimento, array (T, S) con gli stessi NaN (vedi coppie / allinea)

@@ -34,6 +34,14 @@ _CONFIG_FILE = Path(os.environ.get("AGROMETSCAN_CONFIG") or Path(__file__).paren
 # PERCORSI
 # ======================================================================
 
+def _leggi_config() -> dict:
+    """Contenuto di config.json cosi' com'e': None per i percorsi mai impostati."""
+    cfg = {"grezzi": None, "dati": None, "esterni": None, "analisi": None}
+    if _CONFIG_FILE.exists():
+        cfg.update(json.loads(_CONFIG_FILE.read_text()))
+    return cfg
+
+
 def leggi_percorsi() -> dict:
     """
     legge config.json ogni volta che serve
@@ -42,9 +50,7 @@ def leggi_percorsi() -> dict:
     letti da config.json. Se 'esterni' o 'analisi' mancano, sono cartelle sorelle di 'dati'.
     Se esistono le variabili d'ambiente AGROMETSCAN_DATA e AGROMETSCAN_ANALISI, 'dati' e 'analisi' vengono da li'
     (es. nel container Docker)."""
-    cfg = {"grezzi": None, "dati": None, "esterni": None, "analisi": None}
-    if _CONFIG_FILE.exists():
-        cfg.update(json.loads(_CONFIG_FILE.read_text()))
+    cfg = _leggi_config()
 
     # AGROMETSCAN_DATA (variabile d'ambiente, es. nel container Docker) vince su config.json
     dati = Path(os.environ.get("AGROMETSCAN_DATA") or cfg["dati"] or str(_CONFIG_FILE.parent / "data")).expanduser()
@@ -68,8 +74,9 @@ def imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None) -> dict
     if grezzi is None and dati is None and esterni is None and analisi is None:
         raise ValueError("Indicare almeno uno tra grezzi=, dati=, esterni=, analisi=")
 
-    # parto dai percorsi gia' salvati per non cancellarli
-    cfg = {k: str(v) if v else None for k, v in leggi_percorsi().items()}
+    # parto dai percorsi gia' salvati per non cancellarli; quelli mai impostati restano None, cosi'
+    # leggi_percorsi li ricava ogni volta da 'dati'
+    cfg = _leggi_config()
     for chiave, valore in {"grezzi": grezzi, "dati": dati, "esterni": esterni, "analisi": analisi}.items():
         if valore is not None:
             cfg[chiave] = str(Path(valore).expanduser().resolve())

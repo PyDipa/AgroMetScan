@@ -1,7 +1,7 @@
 """Fire Weather Index (FWI), sistema canadese usato anche da EFFIS.
 
 Equazioni di Van Wagner e Pickett (1985), Forestry Technical Report 33: i numeri tra parentesi sono quelli del rapporto.
-Verifica sui 49 giorni di esempio del rapporto: src/verifica_fwi.py
+Per la verifica: il rapporto contiene 49 giorni di esempio.
 
     ingressi (giorni, stazioni), a mezzogiorno solare: temperatura (gradi C), umidita' (%), vento a 10 m (km/h),
     pioggia delle 24 ore precedenti (mm)
