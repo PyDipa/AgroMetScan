@@ -34,12 +34,17 @@ import agrometscan as ams
 
 ## 3. Impostare i percorsi
 
-La libreria ha bisogno di due cartelle.
+La libreria usa quattro cartelle. Le prime due servono sempre, le altre sono facoltative.
 
 | Cartella | Cosa contiene |
 |---|---|
 | `grezzi` | I dati ARSIAL originali. Dentro ci sono le sottocartelle `2000/`, `2001/`, ... una per anno. |
 | `dati` | Dove la libreria scrive i file `.nc`. Se non esiste viene creata. |
+| `esterni` | Facoltativa. Altri dataset, per esempio quelli da confrontare con le stazioni. |
+| `analisi` | Facoltativa. Tabelle e risultati delle analisi. |
+
+Se `esterni` e `analisi` non sono impostate, la libreria usa due cartelle con questi nomi **accanto a** `dati`
+(per esempio `/lavoro/esterni` e `/lavoro/analisi` se `dati` è `/lavoro/nc`). Non le crea.
 
 Si impostano una volta sola:
 
@@ -47,19 +52,24 @@ Si impostano una volta sola:
 ams.imposta_percorsi(
     grezzi="/percorso/dei/dati/grezzi",
     dati="/percorso/dove/salvare/i/nc",
+    esterni="/percorso/altri/dataset",      # facoltativo
+    analisi="/percorso/dei/risultati",      # facoltativo
 )
 ```
 
 I percorsi vengono salvati nel file `src/agrometscan/utils/config.json`. Dalla volta dopo non serve ripeterli.
 Questo file contiene percorsi personali: non va messo su git (è già in `.gitignore`).
 
+Per tenere il file altrove, per esempio nella cartella del proprio progetto, indicarne il percorso completo nella variabile
+d'ambiente `AGROMETSCAN_CONFIG` prima di avviare Python. Così resta al suo posto anche se si reinstalla la libreria.
+
 Per controllare cosa è salvato:
 
 ```python
-ams.leggi_percorsi()      # {'grezzi': Path(...), 'dati': Path(...)}
+ams.leggi_percorsi()      # {'grezzi': ..., 'dati': ..., 'esterni': ..., 'analisi': ...}
 ```
 
-Puoi cambiare un percorso solo, ad esempio `ams.imposta_percorsi(dati="/altra/cartella")`. L'altro resta com'è.
+Puoi cambiare un percorso solo, ad esempio `ams.imposta_percorsi(dati="/altra/cartella")`. Gli altri già impostati restano come sono.
 
 ### Come devono essere i grezzi
 
@@ -307,7 +317,8 @@ I dettagli sono in `docs/html/qualita-strumenti.html`.
 import agrometscan as ams
 
 # una volta sola
-ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
+ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc",
+                     esterni="/percorso/esterni", analisi="/percorso/analisi")   # questi due sono facoltativi
 ams.setup_data()
 
 # ogni volta che si lavora

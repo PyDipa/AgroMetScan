@@ -20,26 +20,34 @@
 <p>Nel codice si importa così:</p>
 <pre><code>import agrometscan as ams</code></pre>
 
-<h2>Le due cartelle</h2>
+<h2>Le cartelle</h2>
+<p>Le prime due servono sempre, le altre sono facoltative.</p>
 <div class="tab"><table>
 <tr><th>Cartella</th><th>Cosa contiene</th></tr>
 <tr><td><code>grezzi</code></td><td>I dati ARSIAL originali. Dentro ci sono le sottocartelle <code>2000/</code>, <code>2001/</code>, … una per anno.</td></tr>
 <tr><td><code>dati</code></td><td>Dove la libreria scrive i file <code>meteo_&lt;anno&gt;.nc</code>. Se non esiste viene creata.</td></tr>
+<tr><td><code>esterni</code></td><td>Facoltativa. Altri dataset, per esempio quelli da confrontare con le stazioni.</td></tr>
+<tr><td><code>analisi</code></td><td>Facoltativa. Tabelle e risultati delle analisi.</td></tr>
 </table></div>
+<p>Se <code>esterni</code> e <code>analisi</code> non sono impostate, la libreria usa due cartelle con questi nomi <b>accanto a</b> <code>dati</code> (per esempio <code>/lavoro/esterni</code> e <code>/lavoro/analisi</code> se <code>dati</code> è <code>/lavoro/nc</code>). Non le crea.</p>
 
 <h2>Impostare i percorsi</h2>
 <p>Si fa una volta sola:</p>
 <pre><code>ams.imposta_percorsi(
     grezzi="/percorso/dei/dati/grezzi",
     dati="/percorso/dove/salvare/i/nc",
+    esterni="/percorso/altri/dataset",      # facoltativo
+    analisi="/percorso/dei/risultati",      # facoltativo
 )</code></pre>
 <p>I percorsi vengono salvati nel file <code>src/agrometscan/utils/config.json</code>. Dalla volta dopo non serve ripeterli.</p>
+<p>Per tenere il file altrove, per esempio nella cartella del proprio progetto, indicarne il percorso completo nella variabile d'ambiente <code>AGROMETSCAN_CONFIG</code> prima di avviare Python. Così resta al suo posto anche se si reinstalla la libreria.</p>
 <div class="box attenzione"><b>Attenzione</b><p><code>config.json</code> contiene percorsi personali: non va su git (è già in <code>.gitignore</code>).</p></div>
 
 <h3>Controllare e cambiare i percorsi</h3>
 <pre><code>ams.leggi_percorsi()                       # cosa è salvato
-ams.imposta_percorsi(dati="/altra/cartella")   # cambia solo 'dati', 'grezzi' resta com'è</code></pre>
-<pre class="uscita"><code>{'grezzi': PosixPath('/Users/.../grezzi'), 'dati': PosixPath('/Users/.../data'), ...}</code></pre>
+ams.imposta_percorsi(dati="/altra/cartella")   # cambia solo 'dati', gli altri già impostati restano</code></pre>
+<pre class="uscita"><code>{'grezzi': PosixPath('/Users/.../grezzi'), 'dati': PosixPath('/Users/.../data'),
+ 'esterni': PosixPath('/Users/.../esterni'), 'analisi': PosixPath('/Users/.../analisi')}</code></pre>
 
 <h2>Come devono essere i grezzi</h2>
 <p>Ogni cartella anno contiene:</p>

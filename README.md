@@ -32,8 +32,9 @@ pip install .
 ```python
 import agrometscan as ams
 
-# una volta sola: dove sono i grezzi e dove scrivere i .nc
-ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
+# una volta sola: le cartelle di lavoro
+ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc",
+                     esterni="/percorso/esterni", analisi="/percorso/analisi")   # questi due sono facoltativi
 ams.setup_data()
 
 # ogni volta che si lavora

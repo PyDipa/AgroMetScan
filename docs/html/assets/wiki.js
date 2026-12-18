@@ -5,7 +5,7 @@ const PAGINE = [
   {file:'index.html', titolo:'Home', sezione:'Inizio',
    parole:'introduzione cosa fa libreria comandi essenziali percorso lettura'},
   {file:'installazione.html', titolo:'Installazione e percorsi', sezione:'Primi passi',
-   parole:'pip install imposta_percorsi leggi_percorsi config.json grezzi dati cartelle GRAN SITI txt'},
+   parole:'pip install imposta_percorsi leggi_percorsi config.json AGROMETSCAN_CONFIG grezzi dati esterni analisi cartelle GRAN SITI txt'},
   {file:'importare.html', titolo:'Importare i dati grezzi', sezione:'Primi passi',
    parole:'setup_data importa_anno sovrascrivi flag 99 ora UTC inizio ora zeri notturni ETo nc NetCDF'},
   {file:'cubo.html', titolo:'Il cubo', sezione:'Primi passi',

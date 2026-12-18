@@ -44,7 +44,8 @@
 <pre><code>import agrometscan as ams
 
 # una volta sola
-ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
+ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc",
+                     esterni="/percorso/esterni", analisi="/percorso/analisi")   # questi due sono facoltativi
 ams.setup_data()
 
 # ogni volta che si lavora
