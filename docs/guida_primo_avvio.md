@@ -2,7 +2,7 @@
 
 Questa guida spiega come iniziare a usare la libreria `agrometscan`: come indicare dove sono i dati, come importarli, cosa contiene il cubo e come guardarci dentro.
 
-Per il controllo di qualità dei dati vedi `docs/qualita_dati.md`.
+Per il controllo di qualità dei dati vedi `docs/html/qualita-strumenti.html`.
 
 ## 1. Cosa fa la libreria
 
@@ -287,7 +287,7 @@ L'aggregazione usa la regola del catalogo. Prima di aggregare, la libreria scart
 Un periodo (mese) vale se ha almeno l'80% di giorni validi (`frac_min=0.8`).
 Per disattivare il controllo giornaliero: `copertura=False`.
 
-I dettagli sono in `docs/qualita_dati.md`.
+I dettagli sono in `docs/html/qualita-strumenti.html`.
 
 ## 9. Problemi frequenti
 

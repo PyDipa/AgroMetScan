@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qualità: strumenti · Guida ARSIAL</title>
+<link rel="stylesheet" href="assets/stile.css">
+</head>
+<body>
+<div class="layout">
+<nav class="wiki" aria-label="Guida"></nav>
+<main>
+<h1>Qualità dei dati: strumenti</h1>
+<p class="sommario">Quanti dati orari mancano, dove mancano e perché. Le definizioni, le funzioni per l'analisi dei buchi e le figure.</p>
+
+<h2>Obiettivo</h2>
+<p>I dati sono già validati da ARSIAL: questo lavoro non ripete la validazione. Serve a capire <b>quanti dati mancano, dove e perché</b>, per:</p>
+<ol>
+  <li>scegliere regole semplici per riempire i buchi brevi;</li>
+  <li>decidere quando un giorno è valido;</li>
+  <li>preparare un test con buchi sintetici realistici.</li>
+</ol>
+<p>Il livello scelto è "difendibile", non "stato dell'arte": ogni regola è semplice, scritta prima di vedere i risultati e documentata.</p>
+<div class="box attenzione"><b>Prima di cominciare</b><p>I <code>.nc</code> devono essere generati con <code>ars.setup_data(sovrascrivi=True)</code>: <code>carica_cubo</code> rifiuta quelli creati prima dell'introduzione di timestamp a inizio ora, ETo e zeri notturni.</p></div>
+
+<h2>Definizioni</h2>
+<div class="tab"><table>
+<tr><th>Termine</th><th>Significato</th></tr>
+<tr><td>Buco</td><td>Ore consecutive senza dato, per una stazione e una variabile.</td></tr>
+<tr><td>Bordo</td><td>Ore prima del primo dato o dopo l'ultimo di una stazione: stazione non ancora installata o dismessa. <b>Non è un buco.</b></td></tr>
+<tr><td>Buco interno</td><td>Buco tra il primo e l'ultimo dato. Solo questi sono analizzati.</td></tr>
+<tr><td>Ore osservate</td><td>Ore tra il primo e l'ultimo dato di ogni stazione: il denominatore delle frequenze.</td></tr>
+<tr><td>Fascia</td><td>Gruppo di 6 ore (00–05, 06–11, 12–17, 18–23), riferito all'ora di <b>inizio</b> del buco.</td></tr>
+<tr><td>Stagione</td><td>DJF, MAM, JJA, SON, riferita all'inizio del buco.</td></tr>
+<tr><td>Elevazione solare</td><td>Angolo del sole sopra l'orizzonte; negativo di notte.</td></tr>
+<tr><td>Giorno parziale</td><td>Giorno con almeno un dato ma meno di 24.</td></tr>
+</table></div>
+<p><b>Convenzione temporale (verificata):</b> timestamp in <b>UTC</b>, a <b>inizio</b> ora. Con questa convenzione gli zeri della radiazione cadono col sole sotto l'orizzonte; spostando di ±1 ora compaiono zeri anche con la luce.</p>
+
+<h2>Le funzioni, passo per passo</h2>
+<p>Gli esempi usano due variabili:</p>
+<pre><code>VAR = "Temperatura media oraria a 2 m"
+RAD = "Radiazione totale oraria"</code></pre>
+
+<h3>Quanto manca: analisi_buchi</h3>
+<pre><code>ars.analisi_buchi(cubo, VAR)                    # una riga per anno
+ars.analisi_buchi(cubo, VAR, per="stazione")    # una riga per stazione</code></pre>
+<p>Colonne: <code>%mancante</code>; <code>%bordi</code> (quota delle ore mancanti che sta ai bordi); <code>%buchi_*</code> (come si dividono le ore dei buchi interni per lunghezza: 1–2 h, 3–5 h, 6–23 h, 24 h e oltre; sommano 100); <code>giorni_pieni</code>, <code>giorni_parziali</code>, <code>giorni_vuoti</code>, <code>giorni_scartati</code> (parziali scartati dalla regola di <a href="aggregare.html">aggrega</a>).</p>
+<div class="box nota"><b>Limite noto</b><p>Se una stazione non ha nessun dato in un anno, quell'anno è saltato: un guasto lungo un anno intero non è contato, quindi i guasti più lunghi sono sottostimati. <code>elenco_buchi</code> invece lo conta.</p></div>
+
+<h3>I buchi uno per uno: elenco_buchi</h3>
+<pre><code>buchi, ore_osservate = ars.elenco_buchi(cubo, VAR)
+buchi_38, _ = ars.elenco_buchi(cubo, VAR, stazioni=[38])   # vuoto se la stazione non ha dati</code></pre>
+<p>Una riga per buco interno: stazione, inizio, lunghezza (ore), ora di inizio, stagione, fascia, classe di lunghezza. È la funzione base usata da tutte le altre.</p>
+
+<h3>Per lunghezza, stagione e ora: analisi_buchi_stratificata</h3>
+<pre><code>risultati = ars.analisi_buchi_stratificata(cubo, [RAD, "ETo FAO56"])   # alcune variabili
+risultati = ars.analisi_buchi_stratificata(cubo)                        # tutte (alcuni minuti)</code></pre>
+<p>Ritorna un dizionario <code>{variabile: DataFrame dei buchi}</code> e stampa le tabelle lunghezza × stagione e lunghezza × fascia. Il risultato si passa alle figure B e D per non rifare il calcolo.</p>
+
+<h3>Poche stazioni pesano molto? concentrazione_buchi</h3>
+<pre><code>ars.concentrazione_buchi(buchi)      # buchi da elenco_buchi</code></pre>
+<p>Ore perse per coppia stazione-anno, in ordine decrescente.</p>
+
+<h3>I buchi dipendono dalla luce? nan_per_elevazione</h3>
+<pre><code>for v in [RAD, VAR]:
+    print(v)
+    print(ars.nan_per_elevazione(cubo, v, offset_utc=0))</code></pre>
+<p>% di ore senza dato e % di zeri per classe di elevazione del sole. Confronta una variabile che dipende dalla luce (radiazione) con una che non dipende (temperatura).</p>
+
+<h3>Energia persa nei giorni parziali: energia_persa_giorni</h3>
+<pre><code>ars.energia_persa_giorni(cubo, RAD)
+ars.energia_persa_giorni(cubo, "ETo FAO56")</code></pre>
+<p>Peso di ogni ora = <code>max(sin(elevazione), 0)</code>, che approssima la radiazione di cielo sereno. Quota persa = peso delle ore mancanti / peso del giorno. Stampa il confronto con la regola "giorno tenuto se almeno 20 ore".</p>
+
+<h3>Sensori che si guastano insieme: gruppi_sensori</h3>
+<pre><code>correlazione, gruppi = ars.gruppi_sensori(cubo, soglia=0.8)
+for g in gruppi:
+    print(g)
+print(correlazione.round(2))</code></pre>
+<p>Correlazione (phi) tra le maschere "ora senza dato" di ogni coppia di variabili. Un gruppo = variabili collegate da phi &gt; soglia. I gruppi si formano a catena: guarda anche la matrice.</p>
+
+<h3>Zeri notturni a mano: riempi_notte_con_zero</h3>
+<pre><code>n = ars.riempi_notte_con_zero(cubo)    # modifica cubo.dati e ritorna le ore riempite</code></pre>
+<p>Lo fa già l'import. Serve solo su un cubo in memoria costruito in altro modo.</p>
+
+<h2>Le figure A, B, C, D</h2>
+<pre><code>ars.plot_mancanti_mensili(cubo, VAR)                          # A
+ars.plot_mancanti_mensili(cubo, RAD)
+ars.plot_tipi_buchi(cubo, risultati=risultati)                # B
+ars.plot_ora_mese(cubo)                                       # C
+ars.plot_concentrazione_stazioni(cubo, risultati=risultati)   # D</code></pre>
+<p>B, C e D usano di default le variabili di <code>ars.VARIABILI_BUCHI</code> (temperatura media, precipitazione, umidità, radiazione, vento scalare, eliofania, bagnatura fogliare); si cambiano con <code>variabili=[...]</code>.</p>
+<div class="tab"><table>
+<tr><th>Figura</th><th>Cosa mostra</th><th>Come si legge</th></tr>
+<tr><td><b>A</b> <code>plot_mancanti_mensili</code></td><td>Righe = stazioni (dalla serie più vecchia), colonne = mesi, colore = % di ore senza dato.</td><td>Si vedono bordi, guasti lunghi e periodi critici. Le stazioni che non hanno mai misurato la variabile non compaiono.</td></tr>
+<tr><td><b>B</b> <code>plot_tipi_buchi</code></td><td>Variabili × classi di lunghezza. A sinistra la % dei buchi, a destra la % delle ore perse.</td><td>Se i buchi brevi sono tanti ma le ore perse vengono dai lunghi, i due pannelli sono molto diversi.</td></tr>
+<tr><td><b>C</b> <code>plot_ora_mese</code></td><td>Per variabile: ora UTC × mese, colore = % mancante divisa per la media della variabile.</td><td>1 = nella media, 2 = il doppio. Conta le ore coperte dal buco, non l'ora di inizio.</td></tr>
+<tr><td><b>D</b> <code>plot_concentrazione_stazioni</code></td><td>% di stazioni (dalla peggiore) contro % cumulata delle ore perse.</td><td>Più la curva sta sopra la diagonale, più poche stazioni pesano.</td></tr>
+</table></div>
+</main>
+<aside class="toc"></aside>
+</div>
+<script src="assets/wiki.js"></script>
+</body>
+</html>

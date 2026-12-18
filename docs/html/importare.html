@@ -32,7 +32,7 @@ ars.setup_data(sovrascrivi=True)      # rifà tutti gli anni da zero</code></pre
   <li><b>Misure.</b> Legge tutti i file <code>*.txt</code> dell'anno.</li>
   <li><b>Tempo spostato di un'ora indietro.</b> In ARSIAL il timestamp è la <i>fine</i> dell'ora. Nel cubo è l'<b>inizio</b>: il valore delle 14:00 è quello dell'intervallo 14:00–15:00. L'ora è in UTC.</li>
   <li><b>Flag.</b> <code>00</code> = dato buono; gli altri (<code>99</code>) = dato assente. Il programma verifica che dove il flag non è <code>00</code> la misura sia davvero vuota, e avvisa se trova dati con flag 99.</li>
-  <li><b>Zeri notturni.</b> Mette a 0 le ore notturne mancanti di radiazione ed eliofania: di notte il sole non c'è, lo zero è fisica e non una stima. Stampa quante ore ha riempito. Dettagli in <a href="qualita-decisioni.html">Qualità: decisioni</a>.</li>
+  <li><b>Zeri notturni.</b> Mette a 0 le ore notturne mancanti di radiazione ed eliofania: di notte il sole non c'è, lo zero è fisica e non una stima. Stampa quante ore ha riempito.</li>
   <li><b>ETo.</b> Calcola l'ETo FAO-56 oraria (evapotraspirazione di riferimento) e la aggiunge come ultima variabile.</li>
   <li><b>Scrittura.</b> Scrive il <code>.nc</code> con gli attributi <code>stamp="start"</code> e <code>notte="zero"</code>.</li>
 </ol>
