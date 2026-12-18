@@ -1,0 +1,17 @@
+# Percorsi personali (scritti da ars.imposta_percorsi)
+src/agrometscan/utils/config.json
+
+# Dati: mai su git
+data/
+*.nc
+*.zarr
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+
+# Editor, sistema, strumenti
+.idea/
+.claude/
+.DS_Store
