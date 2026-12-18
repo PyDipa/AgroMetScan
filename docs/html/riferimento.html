@@ -11,7 +11,7 @@
 <nav class="wiki" aria-label="Guida"></nav>
 <main>
 <h1>Riferimento delle funzioni</h1>
-<p class="sommario">Tutte le funzioni pubbliche, con la firma, cosa fanno e cosa ritornano. Si chiamano come <code>ars.nome(...)</code> dopo <code>import arsial as ars</code>, salvo dove indicato.</p>
+<p class="sommario">Tutte le funzioni pubbliche, con la firma, cosa fanno e cosa ritornano. Si chiamano come <code>ars.nome(...)</code> dopo <code>import agrometscan as ars</code>, salvo dove indicato.</p>
 
 <h2>Percorsi e import</h2>
 <div class="funz"><code class="firma">imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None)</code>
@@ -71,14 +71,14 @@
 <p>z-score sulla baseline (dev. std. con <code>ddof=0</code>). <code>params = [media, dev_std]</code>.</p></div>
 <div class="funz"><code class="firma">adatta_distribuzione(dati, dist="gamma")</code>
 <p>Fit di <code>"gaussian"</code>, <code>"gamma"</code> o <code>"pearson3"</code> con KS, Anderson-Darling, AIC ed errore medio sulla CDF. Il p-value KS è indicativo.</p></div>
-<p class="dove">Modulo: <code>arsial.utils.standardizzazione</code> (anche <code>gamma_cdf_zi</code>, <code>gamma_ppf_zi</code>, <code>PROB_CLIP</code>, <code>METODI</code>).</p>
+<p class="dove">Modulo: <code>agrometscan.utils.standardizzazione</code> (anche <code>gamma_cdf_zi</code>, <code>gamma_ppf_zi</code>, <code>PROB_CLIP</code>, <code>METODI</code>).</p>
 
 <h2>Da griglia a poligoni</h2>
 <div class="funz"><code class="firma">pesi_poligoni(lat, lon, poligoni, maschera=None)</code>
 <p>Matrice <code>(poligoni, lat, lon)</code> con l'area (km²) di ogni cella di una griglia regolare dentro ogni poligono, calcolata in proiezione equivalente (EPSG:3035).</p></div>
 <div class="funz"><code class="firma">media_su_poligoni(campo, pesi)</code>
 <p>Media pesata di un campo <code>(tempo, lat, lon)</code> in ogni poligono; le celle <code>NaN</code> sono escluse e i pesi rinormalizzati. Ritorna <code>(tempo, poligoni)</code>.</p></div>
-<p class="dove">Modulo: <code>arsial.utils.spaziale</code>. Serve per dati su griglia (per esempio precipitazione da satellite o rianalisi) da riportare a comuni, province o bacini.</p>
+<p class="dove">Modulo: <code>agrometscan.utils.spaziale</code>. Serve per dati su griglia (per esempio precipitazione da satellite o rianalisi) da riportare a comuni, province o bacini.</p>
 
 <h2>Qualità dei dati</h2>
 <div class="funz"><code class="firma">analisi_buchi(cubo, variabile, stazioni=None, per="anno", stampa=True)</code>

@@ -24,7 +24,7 @@ _ENC        = "ISO-8859-1"
 
 # config.json sta accanto a questo file
 
-# import arsial.utils.data_io as dio
+# import agrometscan.utils.data_io as dio
 # _CONFIG_FILE = Path(dio._CONFIG_FILE)
 # ARSIAL_CONFIG (variabile d'ambiente) indica un altro config.json, es. quello dei dati sintetici
 _CONFIG_FILE = Path(os.environ.get("ARSIAL_CONFIG") or Path(__file__).parent / "config.json").expanduser()

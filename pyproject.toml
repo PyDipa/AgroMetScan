@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "arsial"
+name = "agrometscan"
 version = "0.1.0"
 description = "A Python package to manage and valorize data from ARSIAL agrometeorological stations (Lazio, Italy)"
 authors = [
@@ -47,12 +47,12 @@ html = ["pyyaml>=6.0", "jinja2>=3.1", "plotly>=5.20"]
 #Documentation = "https://github.com/PyDipa/ARSIAL#readme"
 
 [tool.setuptools.package-data]
-"arsial.utils" = ["*.mplstyle"]
-"arsial" = ["shapefiles/*"]
+"agrometscan.utils" = ["*.mplstyle"]
+"agrometscan" = ["shapefiles/*"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["arsial*"]
+include = ["agrometscan*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,6 +1,6 @@
 # ARSIAL – Guida al primo avvio
 
-Questa guida spiega come iniziare a usare la libreria `arsial`: come indicare dove sono i dati, come importarli, cosa contiene il cubo e come guardarci dentro.
+Questa guida spiega come iniziare a usare la libreria `agrometscan`: come indicare dove sono i dati, come importarli, cosa contiene il cubo e come guardarci dentro.
 
 Per il controllo di qualità dei dati vedi `docs/qualita_dati.md`.
 
@@ -29,7 +29,7 @@ Serve Python 3.10 o più recente. Le librerie necessarie (numpy, pandas, matplot
 Nel codice si importa così:
 
 ```python
-import arsial as ars
+import agrometscan as ars
 ```
 
 ## 3. Impostare i percorsi
@@ -50,7 +50,7 @@ ars.imposta_percorsi(
 )
 ```
 
-I percorsi vengono salvati nel file `src/arsial/utils/config.json`. Dalla volta dopo non serve ripeterli.
+I percorsi vengono salvati nel file `src/agrometscan/utils/config.json`. Dalla volta dopo non serve ripeterli.
 Questo file contiene percorsi personali: non va messo su git (è già in `.gitignore`).
 
 Per controllare cosa è salvato:
@@ -304,7 +304,7 @@ I dettagli sono in `docs/qualita_dati.md`.
 ## 10. Riassunto: i comandi essenziali
 
 ```python
-import arsial as ars
+import agrometscan as ars
 
 # una volta sola
 ars.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
