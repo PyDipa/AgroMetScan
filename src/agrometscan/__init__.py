@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 from .core import Cubo
 from .catalog import (SpecVariabile, leggi_specifica, SPECIFICHE, VARIABILI_CUBO,
                       variabili_senza_specifica)

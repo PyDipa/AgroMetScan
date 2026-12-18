@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Catalogo: variabili del cubo e specifiche di aggregazione.
 
 VARIABILI_CUBO è la lista delle variabili (seconda dimensione del cubo - le colonne);

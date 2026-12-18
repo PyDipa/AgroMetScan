@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Percorsi: 'esterni' e 'analisi' non impostati sono cartelle accanto a 'dati', non accanto a config.json."""
 import json
 

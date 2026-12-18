@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Indici calcolati su base oraria a partire dal cubo (sole, zeri notturni, ETo)."""
 import numpy as np
 import pandas as pd

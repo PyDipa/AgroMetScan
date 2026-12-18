@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Fire Weather Index (FWI), sistema canadese usato anche da EFFIS.
 
 Equazioni di Van Wagner e Pickett (1985), Forestry Technical Report 33: i numeri tra parentesi sono quelli del rapporto.

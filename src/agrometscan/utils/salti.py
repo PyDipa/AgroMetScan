@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Salti nel tempo e tendenze, dalla differenza mensile tra un dataset di riferimento e le stazioni.
 
 Idea: se la differenza cambia di colpo con TUTTI i dataset insieme, e' piu' probabile che sia cambiata la stazione (sensore,

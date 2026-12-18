@@ -1,0 +1,38 @@
+# BOZZA: completare le righe con "DA COMPLETARE" prima della pubblicazione
+cff-version: 1.2.0
+message: "Se usi questa libreria, citala come indicato qui."
+type: software
+title: "AgroMetScan"
+abstract: >-
+  Libreria Python per leggere, organizzare e controllare i dati orari di una rete di stazioni
+  agrometeorologiche, sviluppata per la rete ARSIAL del Lazio.
+version: 0.1.0
+# date-released: DA COMPLETARE (AAAA-MM-GG, alla prima release)
+license: GPL-3.0-or-later
+repository-code: "https://github.com/PyDipa/AgroMetScan"
+authors:
+  - family-names: "Di Paola"
+    given-names: "Arianna"
+    affiliation: "Consiglio Nazionale delle Ricerche, Istituto per la BioEconomia (CNR-IBE)"
+    # orcid: DA COMPLETARE
+  # DA COMPLETARE: altri autori CNR-IBE
+keywords:
+  - agrometeorologia
+  - stazioni meteorologiche
+  - controllo di qualità
+  - evapotraspirazione
+  - indici di siccità
+references:
+  - type: software
+    title: "DroughtScan"
+    notes: "Background: da qui viene utils/standardizzazione.py"
+    authors:
+      - family-names: "Di Paola"
+        given-names: "Arianna"
+      - family-names: "Rocchi"
+        given-names: "Leandro"
+      - family-names: "Pasqui"
+        given-names: "Massimiliano"
+    doi: 10.5281/zenodo.17318415
+    license: GPL-3.0-or-later
+    repository-code: "https://github.com/PyDipa/DroughtScan"

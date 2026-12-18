@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Confronto tra le stazioni e un dataset esterno su griglia (ERA5-Land, Berkeley Earth, BIGBANG, ...).
 
 Prima si porta il dataset sugli assi delle stazioni, poi si chiamano queste funzioni, una per tabella o figura.

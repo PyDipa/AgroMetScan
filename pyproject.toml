@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -14,8 +14,8 @@ maintainers = [
 ]
 readme = "README.md"
 requires-python = ">=3.10"
-# license: da definire (controllare la policy dell'ente). Quando deciso, con
-# setuptools>=77 aggiungere es.:  license = "MIT"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 
 # Solo le librerie che il codice importa davvero.
 dependencies = [

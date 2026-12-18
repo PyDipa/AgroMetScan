@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Analisi dei buchi nei dati orari: da richiamare quando si ha un dubbio sulla qualita'."""
 import numpy as np
 import pandas as pd

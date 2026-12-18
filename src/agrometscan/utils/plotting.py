@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Grafica: separata dal calcolo. Le funzioni ricevono il Cubo e restituiscono la Figure."""
 from pathlib import Path
 

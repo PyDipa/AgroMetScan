@@ -1,3 +1,13 @@
+# SPDX-FileCopyrightText: 2025-2026 Arianna Di Paola (DroughtScan)
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL (adattamento per AgroMetScan)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Questo file deriva da DroughtScan (https://github.com/PyDipa/DroughtScan), GPL-3.0-or-later.
+# Autori di DroughtScan: Arianna Di Paola, Leandro Rocchi, Massimiliano Pasqui.
+# Avvisi originali dei file di partenza:
+#   drought_scan/utils/drought_indices.py : (c) 2026 Arianna Di Paola - License: GNU General Public License v3.0 (GPLv3)
+#   drought_scan/utils/statistics.py      : (c) 2025 Arianna Di Paola - License: GNU General Public License v3.0 (GPLv3)
+# Modificato nel 2026 per AgroMetScan: scelta delle funzioni, nomi in italiano, calcolo su molte serie insieme.
 """Indici standardizzati (SPI, SPEI, z-score) su serie mensili o annuali.
 
 Porting da Drought-Scan (drought_scan/utils/drought_indices.py e statistics.py):

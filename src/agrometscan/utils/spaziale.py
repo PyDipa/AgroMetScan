@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Da griglia regolare lat/lon a poligoni (province, comuni, bacini...).
 
     pesi = pesi_poligoni(lat, lon, poligoni, maschera=np.isfinite(campo[0]))

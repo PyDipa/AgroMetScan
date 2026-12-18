@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CNR-IBE e ARSIAL
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cubo semisintetico: meteo ERA5-Land (dati pubblici) nel formato dei cubi della libreria, con buchi noti.
 
 Serve a sviluppare e provare la libreria senza usare i dati delle stazioni:
