@@ -125,7 +125,7 @@ def elenco_buchi(cubo, variabile, stazioni=None):
     buchi["classe"] = pd.cut(buchi.lunghezza, BIN_LUNGHEZZA, right=False, labels=ETICHETTE_LUNGHEZZA)
     return buchi, ore_osservate
 # ESEMPIO:
-# cubo = ars.carica_cubo()
+# cubo = ams.carica_cubo()
 # variabile = cubo.variabili[11]
 # stazioni = cubo.cod_stazione[0]
 # buchi, ore = elenco_buchi(cubo,variabile,stazioni)
@@ -209,7 +209,7 @@ def concentrazione_buchi(buchi, n=10):
     Dopo aver profilato la tiplogia dei buchi con elenco_buchi, questa funzione deduce
     quanto pesano poche stazioni/anni sulle ore perse (buchi = DataFrame di elenco_buchi).
     Stampa e ritorna le ore perse per (stazione, anno), in ordine decrescente.
-    buchi = DataFrame in output >> buchi, ore_osservate = ars.elenco_buchi(cubo, VAR)
+    buchi = DataFrame in output >> buchi, ore_osservate = ams.elenco_buchi(cubo, VAR)
     """
     sa = buchi.groupby(["stazione", buchi.inizio.dt.year]).lunghezza.sum().sort_values(ascending=False)
     quota = sa.cumsum() / sa.sum()

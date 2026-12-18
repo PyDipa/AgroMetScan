@@ -41,14 +41,14 @@
 </div>
 
 <h2>I comandi essenziali</h2>
-<pre><code>import agrometscan as ars
+<pre><code>import agrometscan as ams
 
 # una volta sola
-ars.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
-ars.setup_data()
+ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
+ams.setup_data()
 
 # ogni volta che si lavora
-cubo = ars.carica_cubo()
+cubo = ams.carica_cubo()
 cubo.mappa_stazioni()
 cubo.mappa_disponibilita()
 cubo.profilo_mensile("Temperatura media oraria a 2 m", stazioni=38)

@@ -29,7 +29,7 @@ Serve Python 3.10 o più recente. Le librerie necessarie (numpy, pandas, matplot
 Nel codice si importa così:
 
 ```python
-import agrometscan as ars
+import agrometscan as ams
 ```
 
 ## 3. Impostare i percorsi
@@ -44,7 +44,7 @@ La libreria ha bisogno di due cartelle.
 Si impostano una volta sola:
 
 ```python
-ars.imposta_percorsi(
+ams.imposta_percorsi(
     grezzi="/percorso/dei/dati/grezzi",
     dati="/percorso/dove/salvare/i/nc",
 )
@@ -56,10 +56,10 @@ Questo file contiene percorsi personali: non va messo su git (è già in `.gitig
 Per controllare cosa è salvato:
 
 ```python
-ars.leggi_percorsi()      # {'grezzi': Path(...), 'dati': Path(...)}
+ams.leggi_percorsi()      # {'grezzi': Path(...), 'dati': Path(...)}
 ```
 
-Puoi cambiare un percorso solo, ad esempio `ars.imposta_percorsi(dati="/altra/cartella")`. L'altro resta com'è.
+Puoi cambiare un percorso solo, ad esempio `ams.imposta_percorsi(dati="/altra/cartella")`. L'altro resta com'è.
 
 ### Come devono essere i grezzi
 
@@ -72,20 +72,20 @@ Ogni cartella anno contiene:
 ## 4. Importare i dati grezzi (una tantum)
 
 ```python
-ars.setup_data()                      # importa solo gli anni che non hanno ancora il .nc
-ars.setup_data(anni=[2024, 2025])     # rifà solo gli anni indicati (es. l'anno in corso)
-ars.setup_data(sovrascrivi=True)      # rifà tutti gli anni da zero
+ams.setup_data()                      # importa solo gli anni che non hanno ancora il .nc
+ams.setup_data(anni=[2024, 2025])     # rifà solo gli anni indicati (es. l'anno in corso)
+ams.setup_data(sovrascrivi=True)      # rifà tutti gli anni da zero
 ```
 
 Ogni anno richiede circa 3 minuti. Il risultato è un file `meteo_<anno>.nc` nella cartella `dati`.
 
 Quando usare le tre forme:
 
-- **Prima volta**: `ars.setup_data()`.
-- **Nuovi dati dell'anno in corso**: `ars.setup_data(anni=[2026])`. Gli anni indicati si rifanno sempre.
-- **Dopo aver cambiato il codice di import**: `ars.setup_data(sovrascrivi=True)`.
+- **Prima volta**: `ams.setup_data()`.
+- **Nuovi dati dell'anno in corso**: `ams.setup_data(anni=[2026])`. Gli anni indicati si rifanno sempre.
+- **Dopo aver cambiato il codice di import**: `ams.setup_data(sovrascrivi=True)`.
 
-Per un solo anno puoi usare `ars.importa_anno(2024)`.
+Per un solo anno puoi usare `ams.importa_anno(2024)`.
 
 ### Cosa fa l'import, passo per passo
 
@@ -102,16 +102,16 @@ La ETo è l'unica variabile **calcolata**. Tutte le altre sono misurate.
 ## 5. Caricare il cubo
 
 ```python
-cubo = ars.carica_cubo()                    # tutti gli anni presenti
-cubo = ars.carica_cubo(anni=[2024, 2025])   # solo alcuni anni
+cubo = ams.carica_cubo()                    # tutti gli anni presenti
+cubo = ams.carica_cubo(anni=[2024, 2025])   # solo alcuni anni
 ```
 
-Gli anni presenti si possono vedere con `ars.anni_disponibili()`.
+Gli anni presenti si possono vedere con `ams.anni_disponibili()`.
 
 Se un `.nc` è stato fatto con una versione vecchia del codice (tempo a fine ora, senza zeri notturni, variabili diverse), `carica_cubo` si ferma e dice quale anno rifare:
 
 ```text
-ValueError: meteo_2018.nc ... rifallo con ars.importa_anno(2018)
+ValueError: meteo_2018.nc ... rifallo con ams.importa_anno(2018)
 ```
 
 Caricare tutti gli anni occupa circa 3 GB di memoria (227.928 ore × 25 variabili × 127 stazioni × 4 byte). Se non serve tutto, carica solo gli anni necessari.
@@ -262,10 +262,10 @@ per_stazione.index[per_stazione.dismessa]
 ### 7.7 Il catalogo delle variabili
 
 ```python
-ars.VARIABILI_CUBO                  # elenco dei nomi
-ars.leggi_specifica("Precipitazione oraria")
+ams.VARIABILI_CUBO                  # elenco dei nomi
+ams.leggi_specifica("Precipitazione oraria")
 # SpecVariabile(nome='Precipitazione oraria', unita='mm', aggregazione='somma')
-ars.variabili_senza_specifica()     # variabili senza unità e regola di aggregazione (direzioni vento, livelli diga...)
+ams.variabili_senza_specifica()     # variabili senza unità e regola di aggregazione (direzioni vento, livelli diga...)
 ```
 
 La regola di aggregazione dice come si passa da ora a giorno o mese: `somma` (precipitazione, radiazione, ETo), `media` (temperatura media, umidità, vento), `max`, `min`.
@@ -274,7 +274,7 @@ Per le variabili senza regola la libreria dà errore: meglio fermarsi che aggreg
 ## 8. Aggregare i dati
 
 ```python
-periodi, valori, frac_valida = ars.aggrega(cubo, "Precipitazione oraria", frequenza="M")
+periodi, valori, frac_valida = ams.aggrega(cubo, "Precipitazione oraria", frequenza="M")
 ```
 
 `frequenza` può essere `"D"` (giornaliera) o `"M"` (mensile). `valori` ha una riga per periodo e una colonna per stazione; è `NaN` dove i dati non bastano. `frac_valida` è la frazione di ore con dato.
@@ -293,10 +293,10 @@ I dettagli sono in `docs/html/qualita-strumenti.html`.
 
 | Messaggio o problema | Cosa fare |
 |---|---|
-| `Percorso grezzi non impostato` | Esegui `ars.imposta_percorsi(grezzi=...)`. |
+| `Percorso grezzi non impostato` | Esegui `ams.imposta_percorsi(grezzi=...)`. |
 | `Cartella grezzi non trovata` | Controlla che dentro la cartella `grezzi` ci siano le sottocartelle `2000/`, `2001/`... |
-| `Cubo mancante: .../meteo_2024.nc` | Esegui `ars.importa_anno(2024)` (o `ars.setup_data()`). |
-| `... rifallo con ars.importa_anno(...)` | Il `.nc` è vecchio. Rifai gli anni: `ars.setup_data(sovrascrivi=True)`. |
+| `Cubo mancante: .../meteo_2024.nc` | Esegui `ams.importa_anno(2024)` (o `ams.setup_data()`). |
+| `... rifallo con ams.importa_anno(...)` | Il `.nc` è vecchio. Rifai gli anni: `ams.setup_data(sovrascrivi=True)`. |
 | `Variabile '...' assente nel cubo` | Il nome deve essere uguale a quello ufficiale: copia da `cubo.variabili`. |
 | `Stazione ... assente nel cubo` | Usa il codice ARSIAL (vedi `cubo.cod_stazione`), non la posizione. |
 | `ATTENZIONE ... record con flag 99 MA con dato` | Durante l'import: alcuni dati hanno il flag di assente ma un valore. Segnalalo: va controllato. |
@@ -304,14 +304,14 @@ I dettagli sono in `docs/html/qualita-strumenti.html`.
 ## 10. Riassunto: i comandi essenziali
 
 ```python
-import agrometscan as ars
+import agrometscan as ams
 
 # una volta sola
-ars.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
-ars.setup_data()
+ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/nc")
+ams.setup_data()
 
 # ogni volta che si lavora
-cubo = ars.carica_cubo()
+cubo = ams.carica_cubo()
 cubo.mappa_stazioni()
 cubo.mappa_disponibilita()
 cubo.profilo_mensile("Temperatura media oraria a 2 m", stazioni=38)

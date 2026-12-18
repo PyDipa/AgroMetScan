@@ -1,9 +1,9 @@
 """Percorsi, import dei grezzi Arsial e caricamento dei cubi annuali.
 
 Flusso tipico:
-    ars.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/cubi")  # una volta sola
-    ars.setup_data()         # legge i grezzi di tutti gli anni e scrive i meteo_<anno>.nc
-    cubo = ars.carica_cubo()   # legge i .nc e li unisce in un Cubo
+    ams.imposta_percorsi(grezzi="/percorso/grezzi", dati="/percorso/cubi")  # una volta sola
+    ams.setup_data()         # legge i grezzi di tutti gli anni e scrive i meteo_<anno>.nc
+    cubo = ams.carica_cubo()   # legge i .nc e li unisce in un Cubo
 """
 import datetime as dt
 import json
@@ -26,8 +26,8 @@ _ENC        = "ISO-8859-1"
 
 # import agrometscan.utils.data_io as dio
 # _CONFIG_FILE = Path(dio._CONFIG_FILE)
-# ARSIAL_CONFIG (variabile d'ambiente) indica un altro config.json, es. quello dei dati sintetici
-_CONFIG_FILE = Path(os.environ.get("ARSIAL_CONFIG") or Path(__file__).parent / "config.json").expanduser()
+# AGROMETSCAN_CONFIG (variabile d'ambiente) indica un altro config.json, es. quello dei dati sintetici
+_CONFIG_FILE = Path(os.environ.get("AGROMETSCAN_CONFIG") or Path(__file__).parent / "config.json").expanduser()
 
 
 # ======================================================================
@@ -40,19 +40,19 @@ def leggi_percorsi() -> dict:
     serve in importa_anno, setup_data, carica_cubo etc
     Restituisce dizionario {'grezzi': Path|None, 'dati': Path, 'esterni': Path, 'analisi': Path}
     letti da config.json. Se 'esterni' o 'analisi' mancano, sono cartelle sorelle di 'dati'.
-    Se esistono le variabili d'ambiente ARSIAL_DATA e ARSIAL_ANALISI, 'dati' e 'analisi' vengono da li'
+    Se esistono le variabili d'ambiente AGROMETSCAN_DATA e AGROMETSCAN_ANALISI, 'dati' e 'analisi' vengono da li'
     (es. nel container Docker)."""
     cfg = {"grezzi": None, "dati": None, "esterni": None, "analisi": None}
     if _CONFIG_FILE.exists():
         cfg.update(json.loads(_CONFIG_FILE.read_text()))
 
-    # ARSIAL_DATA (variabile d'ambiente, es. nel container Docker) vince su config.json
-    dati = Path(os.environ.get("ARSIAL_DATA") or cfg["dati"] or str(_CONFIG_FILE.parent / "data")).expanduser()
+    # AGROMETSCAN_DATA (variabile d'ambiente, es. nel container Docker) vince su config.json
+    dati = Path(os.environ.get("AGROMETSCAN_DATA") or cfg["dati"] or str(_CONFIG_FILE.parent / "data")).expanduser()
     return {
         "grezzi":  Path(cfg["grezzi"]).expanduser() if cfg["grezzi"] else None,
         "dati":    dati,
         "esterni": Path(cfg["esterni"]).expanduser() if cfg["esterni"] else dati.parent / "esterni",
-        "analisi": Path(os.environ.get("ARSIAL_ANALISI") or cfg["analisi"] or dati.parent / "analisi").expanduser(),
+        "analisi": Path(os.environ.get("AGROMETSCAN_ANALISI") or cfg["analisi"] or dati.parent / "analisi").expanduser(),
     }
 
 
@@ -276,16 +276,16 @@ def carica_cubo(anni=None, dir_dati=None, variabili=None) -> Cubo:
     for y in anni:
         nc = dir_dati / f"meteo_{y}.nc"
         if not nc.exists():
-            raise FileNotFoundError(f"Cubo mancante: {nc}\nEsegui ars.importa_anno({y}) per crearlo.")
+            raise FileNotFoundError(f"Cubo mancante: {nc}\nEsegui ams.importa_anno({y}) per crearlo.")
         with xr.open_dataset(nc) as f:
             d = f.drop_vars("value").load()
         if d.attrs.get("stamp") != "start":   # .nc vecchi: timestamp a fine ora
-            raise ValueError(f"{nc.name} ha timestamp a fine ora: rifallo con ars.importa_anno({y})")
+            raise ValueError(f"{nc.name} ha timestamp a fine ora: rifallo con ams.importa_anno({y})")
         if d.attrs.get("notte") != "zero":    # .nc senza zeri notturni di radiazione/eliofania (ne' ETo notturna)
-            raise ValueError(f"{nc.name} senza zeri notturni: rifallo con ars.importa_anno({y})")
+            raise ValueError(f"{nc.name} senza zeri notturni: rifallo con ams.importa_anno({y})")
         if list(d["variable"].values) != VARIABILI_CUBO:   # es. .nc senza ETo
             raise ValueError(f"{nc.name} ha un asse variabili diverso da quello attuale: "
-                             f"rifallo con ars.importa_anno({y})")
+                             f"rifallo con ams.importa_anno({y})")
         dsets.append(d)
 
     # assi globali: tempo orario regolare, stazioni = unione di tutti gli anni

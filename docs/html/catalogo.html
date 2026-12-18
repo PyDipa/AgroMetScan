@@ -14,9 +14,9 @@
 <p class="sommario">Per ogni variabile il catalogo dice l'unità di misura e come si passa da ora a giorno o mese. Le funzioni di aggregazione lo leggono da sole.</p>
 
 <h2>Consultare il catalogo</h2>
-<pre><code>ars.VARIABILI_CUBO                         # elenco dei nomi delle variabili del cubo
-ars.leggi_specifica("Precipitazione oraria")
-ars.variabili_senza_specifica()            # variabili senza unità e regola</code></pre>
+<pre><code>ams.VARIABILI_CUBO                         # elenco dei nomi delle variabili del cubo
+ams.leggi_specifica("Precipitazione oraria")
+ams.variabili_senza_specifica()            # variabili senza unità e regola</code></pre>
 <pre class="uscita"><code>SpecVariabile(nome='Precipitazione oraria', unita='mm', aggregazione='somma')</code></pre>
 
 <h2>Le regole di aggregazione</h2>
@@ -29,7 +29,7 @@ ars.variabili_senza_specifica()            # variabili senza unità e regola</co
 <div class="box attenzione"><b>Variabili senza regola</b><p>Per direzioni del vento, livelli diga e vento sfilato la regola non è ancora decisa. La libreria dà errore invece di aggregare: meglio fermarsi che aggregare nel modo sbagliato.</p></div>
 
 <h2>I nomi vanno copiati esatti</h2>
-<p>Le funzioni vogliono il nome ufficiale ARSIAL, con maiuscole e accenti. Il modo più sicuro è copiarlo da <code>cubo.variabili</code> o da <code>ars.VARIABILI_CUBO</code>.</p>
+<p>Le funzioni vogliono il nome ufficiale ARSIAL, con maiuscole e accenti. Il modo più sicuro è copiarlo da <code>cubo.variabili</code> o da <code>ams.VARIABILI_CUBO</code>.</p>
 <pre><code>[v for v in cubo.variabili if "Temperatura" in v]     # trovare i nomi che contengono una parola</code></pre>
 </main>
 <aside class="toc"></aside>

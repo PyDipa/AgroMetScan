@@ -284,7 +284,7 @@ def plot_mancanti_mensili(cubo, variabile, ax=None):
 def plot_tipi_buchi(cubo, variabili=VARIABILI_BUCHI, risultati=None):
     """Fig. B. Righe = variabili, colonne = classi di lunghezza del buco.
     Pannello 1: % dei buchi. Pannello 2: % delle ore perse.
-    risultati: dict di ars.analisi_buchi_stratificata (evita di rifare il calcolo); None = lo calcola."""
+    risultati: dict di ams.analisi_buchi_stratificata (evita di rifare il calcolo); None = lo calcola."""
     import pandas as pd
 
     n_buchi, n_ore = [], []
@@ -359,7 +359,7 @@ def plot_concentrazione_stazioni(cubo, variabili=VARIABILI_BUCHI, risultati=None
     """Fig. D. x = % di stazioni (dalla peggiore), y = % cumulata delle ore perse nei buchi interni.
     Una linea per variabile; le stazioni contate sono quelle che hanno almeno un dato della variabile.
     Piu' la curva sta sopra la diagonale, piu' poche stazioni pesano.
-    risultati: dict di ars.analisi_buchi_stratificata; None = lo calcola."""
+    risultati: dict di ams.analisi_buchi_stratificata; None = lo calcola."""
     import pandas as pd
 
     if ax is None:

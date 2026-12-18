@@ -16,7 +16,7 @@
 <h2>Percorsi e import</h2>
 <div class="tab"><table>
 <tr><th>Messaggio o problema</th><th>Cosa fare</th></tr>
-<tr><td><code>Percorso grezzi non impostato</code></td><td>Esegui <code>ars.imposta_percorsi(grezzi=...)</code>.</td></tr>
+<tr><td><code>Percorso grezzi non impostato</code></td><td>Esegui <code>ams.imposta_percorsi(grezzi=...)</code>.</td></tr>
 <tr><td><code>Cartella grezzi non trovata</code></td><td>Controlla che dentro <code>grezzi</code> ci siano le sottocartelle <code>2000/</code>, <code>2001/</code>…</td></tr>
 <tr><td><code>ATTENZIONE ... record con flag 99 MA con dato</code></td><td>Alcuni dati hanno il flag di assente ma un valore. Segnalalo: va controllato.</td></tr>
 </table></div>
@@ -24,9 +24,9 @@
 <h2>Caricare il cubo</h2>
 <div class="tab"><table>
 <tr><th>Messaggio o problema</th><th>Cosa fare</th></tr>
-<tr><td><code>Cubo mancante: .../meteo_2024.nc</code></td><td>Esegui <code>ars.importa_anno(2024)</code> o <code>ars.setup_data()</code>.</td></tr>
-<tr><td><code>... rifallo con ars.importa_anno(...)</code></td><td>Il <code>.nc</code> è di una versione vecchia del codice. Rifai gli anni: <code>ars.setup_data(sovrascrivi=True)</code>.</td></tr>
-<tr><td>Memoria insufficiente</td><td>Carica solo gli anni che servono: <code>ars.carica_cubo(anni=[2024, 2025])</code>.</td></tr>
+<tr><td><code>Cubo mancante: .../meteo_2024.nc</code></td><td>Esegui <code>ams.importa_anno(2024)</code> o <code>ams.setup_data()</code>.</td></tr>
+<tr><td><code>... rifallo con ams.importa_anno(...)</code></td><td>Il <code>.nc</code> è di una versione vecchia del codice. Rifai gli anni: <code>ams.setup_data(sovrascrivi=True)</code>.</td></tr>
+<tr><td>Memoria insufficiente</td><td>Carica solo gli anni che servono: <code>ams.carica_cubo(anni=[2024, 2025])</code>.</td></tr>
 </table></div>
 
 <h2>Usare il cubo</h2>

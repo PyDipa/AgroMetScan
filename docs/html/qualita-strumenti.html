@@ -21,7 +21,7 @@
   <li>preparare un test con buchi sintetici realistici.</li>
 </ol>
 <p>Il livello scelto è "difendibile", non "stato dell'arte": ogni regola è semplice, scritta prima di vedere i risultati e documentata.</p>
-<div class="box attenzione"><b>Prima di cominciare</b><p>I <code>.nc</code> devono essere generati con <code>ars.setup_data(sovrascrivi=True)</code>: <code>carica_cubo</code> rifiuta quelli creati prima dell'introduzione di timestamp a inizio ora, ETo e zeri notturni.</p></div>
+<div class="box attenzione"><b>Prima di cominciare</b><p>I <code>.nc</code> devono essere generati con <code>ams.setup_data(sovrascrivi=True)</code>: <code>carica_cubo</code> rifiuta quelli creati prima dell'introduzione di timestamp a inizio ora, ETo e zeri notturni.</p></div>
 
 <h2>Definizioni</h2>
 <div class="tab"><table>
@@ -43,54 +43,54 @@
 RAD = "Radiazione totale oraria"</code></pre>
 
 <h3>Quanto manca: analisi_buchi</h3>
-<pre><code>ars.analisi_buchi(cubo, VAR)                    # una riga per anno
-ars.analisi_buchi(cubo, VAR, per="stazione")    # una riga per stazione</code></pre>
+<pre><code>ams.analisi_buchi(cubo, VAR)                    # una riga per anno
+ams.analisi_buchi(cubo, VAR, per="stazione")    # una riga per stazione</code></pre>
 <p>Colonne: <code>%mancante</code>; <code>%bordi</code> (quota delle ore mancanti che sta ai bordi); <code>%buchi_*</code> (come si dividono le ore dei buchi interni per lunghezza: 1–2 h, 3–5 h, 6–23 h, 24 h e oltre; sommano 100); <code>giorni_pieni</code>, <code>giorni_parziali</code>, <code>giorni_vuoti</code>, <code>giorni_scartati</code> (parziali scartati dalla regola di <a href="aggregare.html">aggrega</a>).</p>
 <div class="box nota"><b>Limite noto</b><p>Se una stazione non ha nessun dato in un anno, quell'anno è saltato: un guasto lungo un anno intero non è contato, quindi i guasti più lunghi sono sottostimati. <code>elenco_buchi</code> invece lo conta.</p></div>
 
 <h3>I buchi uno per uno: elenco_buchi</h3>
-<pre><code>buchi, ore_osservate = ars.elenco_buchi(cubo, VAR)
-buchi_38, _ = ars.elenco_buchi(cubo, VAR, stazioni=[38])   # vuoto se la stazione non ha dati</code></pre>
+<pre><code>buchi, ore_osservate = ams.elenco_buchi(cubo, VAR)
+buchi_38, _ = ams.elenco_buchi(cubo, VAR, stazioni=[38])   # vuoto se la stazione non ha dati</code></pre>
 <p>Una riga per buco interno: stazione, inizio, lunghezza (ore), ora di inizio, stagione, fascia, classe di lunghezza. È la funzione base usata da tutte le altre.</p>
 
 <h3>Per lunghezza, stagione e ora: analisi_buchi_stratificata</h3>
-<pre><code>risultati = ars.analisi_buchi_stratificata(cubo, [RAD, "ETo FAO56"])   # alcune variabili
-risultati = ars.analisi_buchi_stratificata(cubo)                        # tutte (alcuni minuti)</code></pre>
+<pre><code>risultati = ams.analisi_buchi_stratificata(cubo, [RAD, "ETo FAO56"])   # alcune variabili
+risultati = ams.analisi_buchi_stratificata(cubo)                        # tutte (alcuni minuti)</code></pre>
 <p>Ritorna un dizionario <code>{variabile: DataFrame dei buchi}</code> e stampa le tabelle lunghezza × stagione e lunghezza × fascia. Il risultato si passa alle figure B e D per non rifare il calcolo.</p>
 
 <h3>Poche stazioni pesano molto? concentrazione_buchi</h3>
-<pre><code>ars.concentrazione_buchi(buchi)      # buchi da elenco_buchi</code></pre>
+<pre><code>ams.concentrazione_buchi(buchi)      # buchi da elenco_buchi</code></pre>
 <p>Ore perse per coppia stazione-anno, in ordine decrescente.</p>
 
 <h3>I buchi dipendono dalla luce? nan_per_elevazione</h3>
 <pre><code>for v in [RAD, VAR]:
     print(v)
-    print(ars.nan_per_elevazione(cubo, v, offset_utc=0))</code></pre>
+    print(ams.nan_per_elevazione(cubo, v, offset_utc=0))</code></pre>
 <p>% di ore senza dato e % di zeri per classe di elevazione del sole. Confronta una variabile che dipende dalla luce (radiazione) con una che non dipende (temperatura).</p>
 
 <h3>Energia persa nei giorni parziali: energia_persa_giorni</h3>
-<pre><code>ars.energia_persa_giorni(cubo, RAD)
-ars.energia_persa_giorni(cubo, "ETo FAO56")</code></pre>
+<pre><code>ams.energia_persa_giorni(cubo, RAD)
+ams.energia_persa_giorni(cubo, "ETo FAO56")</code></pre>
 <p>Peso di ogni ora = <code>max(sin(elevazione), 0)</code>, che approssima la radiazione di cielo sereno. Quota persa = peso delle ore mancanti / peso del giorno. Stampa il confronto con la regola "giorno tenuto se almeno 20 ore".</p>
 
 <h3>Sensori che si guastano insieme: gruppi_sensori</h3>
-<pre><code>correlazione, gruppi = ars.gruppi_sensori(cubo, soglia=0.8)
+<pre><code>correlazione, gruppi = ams.gruppi_sensori(cubo, soglia=0.8)
 for g in gruppi:
     print(g)
 print(correlazione.round(2))</code></pre>
 <p>Correlazione (phi) tra le maschere "ora senza dato" di ogni coppia di variabili. Un gruppo = variabili collegate da phi &gt; soglia. I gruppi si formano a catena: guarda anche la matrice.</p>
 
 <h3>Zeri notturni a mano: riempi_notte_con_zero</h3>
-<pre><code>n = ars.riempi_notte_con_zero(cubo)    # modifica cubo.dati e ritorna le ore riempite</code></pre>
+<pre><code>n = ams.riempi_notte_con_zero(cubo)    # modifica cubo.dati e ritorna le ore riempite</code></pre>
 <p>Lo fa già l'import. Serve solo su un cubo in memoria costruito in altro modo.</p>
 
 <h2>Le figure A, B, C, D</h2>
-<pre><code>ars.plot_mancanti_mensili(cubo, VAR)                          # A
-ars.plot_mancanti_mensili(cubo, RAD)
-ars.plot_tipi_buchi(cubo, risultati=risultati)                # B
-ars.plot_ora_mese(cubo)                                       # C
-ars.plot_concentrazione_stazioni(cubo, risultati=risultati)   # D</code></pre>
-<p>B, C e D usano di default le variabili di <code>ars.VARIABILI_BUCHI</code> (temperatura media, precipitazione, umidità, radiazione, vento scalare, eliofania, bagnatura fogliare); si cambiano con <code>variabili=[...]</code>.</p>
+<pre><code>ams.plot_mancanti_mensili(cubo, VAR)                          # A
+ams.plot_mancanti_mensili(cubo, RAD)
+ams.plot_tipi_buchi(cubo, risultati=risultati)                # B
+ams.plot_ora_mese(cubo)                                       # C
+ams.plot_concentrazione_stazioni(cubo, risultati=risultati)   # D</code></pre>
+<p>B, C e D usano di default le variabili di <code>ams.VARIABILI_BUCHI</code> (temperatura media, precipitazione, umidità, radiazione, vento scalare, eliofania, bagnatura fogliare); si cambiano con <code>variabili=[...]</code>.</p>
 <div class="tab"><table>
 <tr><th>Figura</th><th>Cosa mostra</th><th>Come si legge</th></tr>
 <tr><td><b>A</b> <code>plot_mancanti_mensili</code></td><td>Righe = stazioni (dalla serie più vecchia), colonne = mesi, colore = % di ore senza dato.</td><td>Si vedono bordi, guasti lunghi e periodi critici. Le stazioni che non hanno mai misurato la variabile non compaiono.</td></tr>

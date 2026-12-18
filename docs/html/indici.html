@@ -30,12 +30,12 @@
 <tr><td><code>m</code></td><td>mese di riferimento (1–12)</td></tr>
 <tr><td><code>tb1</code>, <code>tb2</code></td><td>anni di inizio e fine della baseline</td></tr>
 </table></div>
-<pre><code>m_cal = ars.calendario_mensile(periodi)    # da date mensili (datetime64[M], stringhe 'AAAA-MM')
-m_cal = ars.calendario_annuale(anni)       # serie annuali: ogni anno è il "mese 1" di quell'anno</code></pre>
+<pre><code>m_cal = ams.calendario_mensile(periodi)    # da date mensili (datetime64[M], stringhe 'AAAA-MM')
+m_cal = ams.calendario_annuale(anni)       # serie annuali: ogni anno è il "mese 1" di quell'anno</code></pre>
 
 <h2>Molte serie insieme: standardizza_serie</h2>
 <p>Applica un metodo a ogni colonna di una matrice <code>(tempo, serie)</code> — per esempio tutte le stazioni.</p>
-<pre><code>anni, indice, parametri = ars.standardizza_serie(serie, m_cal, ars.f_gamma,
+<pre><code>anni, indice, parametri = ams.standardizza_serie(serie, m_cal, ams.f_gamma,
                                                  stride=3, m=4, tb1=1991, tb2=2020, n_min=20)</code></pre>
 <div class="tab"><table>
 <tr><th>Uscita</th><th>Cosa è</th></tr>
@@ -46,10 +46,10 @@ m_cal = ars.calendario_annuale(anni)       # serie annuali: ogni anno è il "mes
 <p><code>metodo</code> può essere anche una stringa: <code>"gamma"</code>, <code>"pearson3"</code>, <code>"gaussian"</code>. <code>tb1</code>/<code>tb2</code> di default coprono tutto il calendario. <code>n_min</code> esclude le serie con meno valori validi in baseline.</p>
 
 <div class="box esempio"><b>Esempio: SPI-3 di aprile per tutte le stazioni</b>
-<pre><code>periodi, prec, _ = ars.aggrega(cubo, "Precipitazione oraria", "M")    # mm/mese, (mesi, stazioni)
-m_cal = ars.calendario_mensile(periodi)
+<pre><code>periodi, prec, _ = ams.aggrega(cubo, "Precipitazione oraria", "M")    # mm/mese, (mesi, stazioni)
+m_cal = ams.calendario_mensile(periodi)
 
-anni, spi, par = ars.standardizza_serie(prec, m_cal, ars.f_gamma, stride=3, m=4, n_min=15)
+anni, spi, par = ams.standardizza_serie(prec, m_cal, ams.f_gamma, stride=3, m=4, n_min=15)
 
 import pandas as pd
 spi_aprile = pd.DataFrame(spi, index=anni, columns=cubo.cod_stazione)
@@ -57,12 +57,12 @@ spi_aprile[38]          # SPI-3 di aprile della stazione 38, anno per anno</code
 <p>I mesi che <code>aggrega</code> scarta per completezza sono <code>NaN</code>: la somma sui 3 mesi diventa <code>NaN</code> e quell'anno non entra nel fit.</p></div>
 
 <div class="box esempio"><b>Esempio: z-score della temperatura media di luglio</b>
-<pre><code>periodi, t, _ = ars.aggrega(cubo, "Temperatura media oraria a 2 m", "M")
-anni, z, _ = ars.standardizza_serie(t, ars.calendario_mensile(periodi), "gaussian", m=7)</code></pre></div>
+<pre><code>periodi, t, _ = ams.aggrega(cubo, "Temperatura media oraria a 2 m", "M")
+anni, z, _ = ams.standardizza_serie(t, ams.calendario_mensile(periodi), "gaussian", m=7)</code></pre></div>
 
 <h2>Una serie sola: i metodi f_*</h2>
 <p>Hanno la firma di Drought-Scan e ritornano quattro cose:</p>
-<pre><code>idmesi_all, spi, coef, params = ars.f_gamma(prec[:, 0], 3, 4, m_cal, 1991, 2020)
+<pre><code>idmesi_all, spi, coef, params = ams.f_gamma(prec[:, 0], 3, 4, m_cal, 1991, 2020)
 #  idmesi_all: righe di m_cal del mese 4, una per anno
 #  spi       : l'indice
 #  coef      : polinomio indice -> mm (inversa approssimata, per compatibilità)
@@ -83,7 +83,7 @@ anni, z, _ = ars.standardizza_serie(t, ars.calendario_mensile(periodi), "gaussia
 <p>Classi di McKee et al. (1993). I valori sono limitati a circa ±4: oltre, la probabilità viene tagliata (<code>PROB_CLIP</code>) per non divergere.</p>
 
 <h2>Verificare il fit</h2>
-<pre><code>r = ars.adatta_distribuzione(valori_baseline, "gamma")   # anche "gaussian", "pearson3"
+<pre><code>r = ams.adatta_distribuzione(valori_baseline, "gamma")   # anche "gaussian", "pearson3"
 r["KS_p_value"], r["AD_statistic"], r["AIC"], r["error_percent"]</code></pre>
 <p>Stesso fit dei metodi (per la Gamma: zeri come massa in zero, massima verosimiglianza con <code>loc=0</code> sui valori positivi).</p>
 <div class="box attenzione"><b>p-value indicativo</b><p>Il p-value del test KS è troppo ottimista, perché i parametri sono stimati sugli stessi dati (effetto Lilliefors). Drought-Scan ha la correzione bootstrap; qui non è stata portata.</p></div>

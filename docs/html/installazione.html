@@ -18,7 +18,7 @@
 <pre><code class="testo">pip install -e .</code></pre>
 <p>Serve Python 3.10 o più recente. Le librerie necessarie vengono installate in automatico: numpy, pandas, matplotlib, xarray, netCDF4, geopandas, scipy, platformdirs.</p>
 <p>Nel codice si importa così:</p>
-<pre><code>import agrometscan as ars</code></pre>
+<pre><code>import agrometscan as ams</code></pre>
 
 <h2>Le due cartelle</h2>
 <div class="tab"><table>
@@ -29,7 +29,7 @@
 
 <h2>Impostare i percorsi</h2>
 <p>Si fa una volta sola:</p>
-<pre><code>ars.imposta_percorsi(
+<pre><code>ams.imposta_percorsi(
     grezzi="/percorso/dei/dati/grezzi",
     dati="/percorso/dove/salvare/i/nc",
 )</code></pre>
@@ -37,8 +37,8 @@
 <div class="box attenzione"><b>Attenzione</b><p><code>config.json</code> contiene percorsi personali: non va su git (è già in <code>.gitignore</code>).</p></div>
 
 <h3>Controllare e cambiare i percorsi</h3>
-<pre><code>ars.leggi_percorsi()                       # cosa è salvato
-ars.imposta_percorsi(dati="/altra/cartella")   # cambia solo 'dati', 'grezzi' resta com'è</code></pre>
+<pre><code>ams.leggi_percorsi()                       # cosa è salvato
+ams.imposta_percorsi(dati="/altra/cartella")   # cambia solo 'dati', 'grezzi' resta com'è</code></pre>
 <pre class="uscita"><code>{'grezzi': PosixPath('/Users/.../arsial'), 'dati': PosixPath('/Users/.../data'), ...}</code></pre>
 
 <h2>Come devono essere i grezzi</h2>

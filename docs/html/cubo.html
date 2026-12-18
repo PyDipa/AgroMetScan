@@ -14,12 +14,12 @@
 <p class="sommario">Tutti i dati orari in un unico oggetto con tre assi: tempo, variabile, stazione. Come caricarlo e come orientarsi dentro.</p>
 
 <h2>Caricare il cubo</h2>
-<pre><code>cubo = ars.carica_cubo()                    # tutti gli anni presenti
-cubo = ars.carica_cubo(anni=[2024, 2025])   # solo alcuni anni
-ars.anni_disponibili()                      # anni che hanno già il .nc</code></pre>
+<pre><code>cubo = ams.carica_cubo()                    # tutti gli anni presenti
+cubo = ams.carica_cubo(anni=[2024, 2025])   # solo alcuni anni
+ams.anni_disponibili()                      # anni che hanno già il .nc</code></pre>
 <div class="box attenzione"><b>Memoria</b><p>Tutti gli anni occupano circa 3 GB (227.928 ore × 25 variabili × 127 stazioni × 4 byte). Se non serve tutto, carica solo gli anni necessari.</p></div>
 <p>Se un <code>.nc</code> è stato fatto con una versione vecchia del codice (tempo a fine ora, senza zeri notturni, variabili diverse), <code>carica_cubo</code> si ferma e dice quale anno rifare:</p>
-<pre class="uscita"><code>ValueError: meteo_2018.nc ... rifallo con ars.importa_anno(2018)</code></pre>
+<pre class="uscita"><code>ValueError: meteo_2018.nc ... rifallo con ams.importa_anno(2018)</code></pre>
 
 <h2>Cosa c'è nel cubo</h2>
 <pre><code>cubo</code></pre>

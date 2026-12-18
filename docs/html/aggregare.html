@@ -14,7 +14,7 @@
 <p class="sommario">Da dati orari a giornalieri o mensili, con la regola del catalogo e un controllo di completezza che scarta i periodi con troppi buchi.</p>
 
 <h2>aggrega</h2>
-<pre><code>periodi, valori, frac_valida = ars.aggrega(cubo, "Precipitazione oraria", frequenza="M")</code></pre>
+<pre><code>periodi, valori, frac_valida = ams.aggrega(cubo, "Precipitazione oraria", frequenza="M")</code></pre>
 <div class="tab"><table>
 <tr><th>Uscita</th><th>Forma</th><th>Cosa è</th></tr>
 <tr><td><code>periodi</code></td><td><code>(P,)</code></td><td>giorni (<code>datetime64[D]</code>) o mesi (<code>datetime64[M]</code>)</td></tr>
@@ -37,12 +37,12 @@
 <div class="box nota"><b>Quale giorno?</b><p>Il giorno di un'ora si decide dall'<b>inizio</b> dell'ora: la pioggia tra le 23 e le 24 del giorno X (timestamp 23:00) resta nel giorno X.</p></div>
 
 <h2>Mensili organizzati per anno</h2>
-<pre><code>anni, valori = ars.mensile_per_anno(cubo, "Temperatura media oraria a 2 m")
+<pre><code>anni, valori = ams.mensile_per_anno(cubo, "Temperatura media oraria a 2 m")
 valori.shape      # (anni, 12 mesi, stazioni)</code></pre>
 <p>Stessa regola di <code>aggrega</code>, con i valori disposti per anno e mese: comodo per confrontare lo stesso mese negli anni.</p>
 
 <h2>Statistiche del profilo mensile</h2>
-<pre><code>s = ars.statistiche_profilo_mensile(cubo, "Temperatura media oraria a 2 m", stazioni=[38, 39, 40])
+<pre><code>s = ams.statistiche_profilo_mensile(cubo, "Temperatura media oraria a 2 m", stazioni=[38, 39, 40])
 s["p50"]          # mediana per mese (12,)
 s["n"]            # quanti valori (anni × stazioni) per mese</code></pre>
 <p>Ritorna i percentili 10, 25, 50, 75, 90 per mese, calcolati unendo anni e stazioni (pooling). Sono <code>NaN</code> dove i valori sono meno di <code>n_min</code> (default 5). È quello che disegna <code>cubo.profilo_mensile</code>.</p>
@@ -50,7 +50,7 @@ s["n"]            # quanti valori (anni × stazioni) per mese</code></pre>
 <div class="box esempio"><b>Esempio completo</b><p>Pioggia mensile della stazione 38 come tabella, con la frazione di ore valide accanto:</p>
 <pre><code>import pandas as pd
 
-periodi, pioggia, frac = ars.aggrega(cubo, "Precipitazione oraria", "M", stazioni=[38])
+periodi, pioggia, frac = ams.aggrega(cubo, "Precipitazione oraria", "M", stazioni=[38])
 df = pd.DataFrame({"pioggia_mm": pioggia[:, 0], "frac_valida": frac[:, 0]},
                   index=pd.PeriodIndex(periodi.astype(str), freq="M"))
 df.tail(12)</code></pre></div>

@@ -2,8 +2,8 @@
 
 Serve a sviluppare e provare la libreria senza usare i dati delle stazioni:
 
-    cubo = ars.carica_cubo()                                    # cubo vero, nella propria console
-    ars.crea_cubo_sintetico(cubo, dir_era5="/percorso/era5")    # -> data/sintetico/cubi/meteo_<anno>.nc
+    cubo = ams.carica_cubo()                                    # cubo vero, nella propria console
+    ams.crea_cubo_sintetico(cubo, dir_era5="/percorso/era5")    # -> data/sintetico/cubi/meteo_<anno>.nc
 
 Dal cubo vero si prendono SOLO codici stazione, posizioni (per scegliere la cella ERA5 piu' vicina) e anni.
 Non si copiano valori, buchi, quote, province ne' coordinate: nel file vanno le coordinate della cella.
