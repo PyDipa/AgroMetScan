@@ -1,4 +1,4 @@
-"""Confronto tra le stazioni ARSIAL e un dataset esterno su griglia (ERA5-Land, Berkeley Earth, BIGBANG, ...).
+"""Confronto tra le stazioni e un dataset esterno su griglia (ERA5-Land, Berkeley Earth, BIGBANG, ...).
 
 Funzioni comuni agli script src/valida_*.py: ogni script porta il dataset sugli assi delle stazioni e poi
 chiama queste funzioni, una per cella.
@@ -363,25 +363,25 @@ def figura_bias_dislivello(tab, celle, nome):
 def figura_profili_mensili(mensili, breve, nome, differenza=()):
     """mensili: {variabile: (mesi, o, s)} valori mensili per stazione, stessi NaN in o e s.
     Per ogni stazione media sugli anni -> climatologia; linea = mediana tra stazioni, banda = IQR.
-    Riga 2: rif/ARSIAL per stazione; per le variabili in `differenza` (es. temperatura in gradi C) rif - ARSIAL."""
+    Riga 2: rif/stazioni per stazione; per le variabili in `differenza` (es. temperatura in gradi C) rif - stazioni."""
     k = len(mensili)
     fig, assi = plt.subplots(2, k, figsize=(max(5.0, 3.5 * k), 6.5), sharex=True, squeeze=False)
     for j, (v, (mesi, o, s)) in enumerate(mensili.items()):
         mese = pd.DatetimeIndex(mesi).month
-        clim = {"ARSIAL": pd.DataFrame(o).groupby(mese).mean(), nome: pd.DataFrame(s).groupby(mese).mean()}  # (12, S)
+        clim = {"stazioni": pd.DataFrame(o).groupby(mese).mean(), nome: pd.DataFrame(s).groupby(mese).mean()}  # (12, S)
         spec = leggi_specifica(v)
         if v in differenza:
-            conf, et_conf, rif = clim[nome] - clim["ARSIAL"], f"{nome} - ARSIAL ({spec.unita})", 0
+            conf, et_conf, rif = clim[nome] - clim["stazioni"], f"{nome} - stazioni ({spec.unita})", 0
         else:
-            conf = (clim[nome] / clim["ARSIAL"]).replace([np.inf, -np.inf], np.nan)   # mese a zero in stazione: escluso
-            et_conf, rif = f"{nome} / ARSIAL", 1
-        for ax, tabelle in ((assi[0, j], ((clim["ARSIAL"], "k", "ARSIAL"), (clim[nome], "tab:red", nome))),
+            conf = (clim[nome] / clim["stazioni"]).replace([np.inf, -np.inf], np.nan)   # mese a zero in stazione: escluso
+            et_conf, rif = f"{nome} / stazioni", 1
+        for ax, tabelle in ((assi[0, j], ((clim["stazioni"], "k", "stazioni"), (clim[nome], "tab:red", nome))),
                             (assi[1, j], ((conf, "tab:red", et_conf),))):
             for tab, colore, et in tabelle:
                 q = tab.quantile([0.25, 0.5, 0.75], axis=1).T
                 ax.fill_between(q.index, q[0.25], q[0.75], color=colore, alpha=0.15, lw=0)
                 ax.plot(q.index, q[0.5], color=colore, marker="o", ms=3, label=et)
-        assi[0, j].set(title=f"{breve[v]} ({clim['ARSIAL'].notna().all().sum()} st. con tutti i mesi)",
+        assi[0, j].set(title=f"{breve[v]} ({clim['stazioni'].notna().all().sum()} st. con tutti i mesi)",
                        ylabel=f"{spec.aggregazione} mensile ({spec.unita})")
         assi[1, j].axhline(rif, color="grey", lw=0.5)
         assi[1, j].set(ylabel=et_conf, xlabel="mese", xticks=range(1, 13))
@@ -407,12 +407,12 @@ def bilancio_pioggia(scale, codici, n_min, nome):
         rap = tot_b / tot_a
         piove = (a > 0) | (b > 0)                                            # periodi con pioggia in almeno uno
         righe[scala] = {"stazioni": tieni.sum(),
-                        f"{nome}/ARSIAL tutte insieme": tot_b.sum() / tot_a.sum(),
-                        f"{nome}/ARSIAL mediana st.": np.nanmedian(rap),
+                        f"{nome}/stazioni tutte insieme": tot_b.sum() / tot_a.sum(),
+                        f"{nome}/stazioni mediana st.": np.nanmedian(rap),
                         "q25": np.nanquantile(rap, 0.25), "q75": np.nanquantile(rap, 0.75),
                         f"% stazioni {nome} sopra": 100 * np.mean(tot_b > tot_a),
                         f"% periodi piovosi {nome} sopra": 100 * (b > a)[piove & tieni].mean()}
-        per_stazione[scala] = pd.DataFrame({"cod_st": codici[tieni], "ARSIAL": tot_a, nome: tot_b,
+        per_stazione[scala] = pd.DataFrame({"cod_st": codici[tieni], "stazioni": tot_a, nome: tot_b,
                                             "rapporto": rap, "periodi": ok.sum(0)[tieni]})
     print(f"\nPIOGGIA: {nome} rispetto alle stazioni (totali sugli stessi periodi validi)")
     print(pd.DataFrame(righe).T.round(2).to_string())
@@ -423,7 +423,7 @@ def frequenza_pioggia(og, sg, soglia, nome):
     """Giornaliero: % giorni piovosi, intensita' media, 99o percentile e massimo (tutti i giorni-stazione insieme)."""
     ok = np.isfinite(og) & np.isfinite(sg)
     gb = {}
-    for et, x in (("ARSIAL", og), (nome, sg)):
+    for et, x in (("stazioni", og), (nome, sg)):
         v = x[ok]
         gb[et] = {f"% giorni >= {soglia} mm": 100 * np.mean(v >= soglia),
                   "intensita' media giorni piovosi (mm)": v[v >= soglia].mean(),
@@ -443,18 +443,18 @@ def pioggia_per_mese(mesi, om, sm, nome):
         with np.errstate(all="ignore"):
             rap = np.nansum(b, 0) / np.nansum(a, 0)
         rap = rap[np.isfinite(rap) & (ok[mese == m].sum(0) > 0)]
-        pm[m] = {"ARSIAL mediana (mm)": np.nanmedian(a), f"{nome} mediana (mm)": np.nanmedian(b),
-                 f"{nome}/ARSIAL tutte insieme": np.nansum(b) / np.nansum(a),
-                 f"{nome}/ARSIAL mediana st.": np.median(rap), f"% stazioni {nome} sopra": 100 * np.mean(rap > 1)}
+        pm[m] = {"stazioni mediana (mm)": np.nanmedian(a), f"{nome} mediana (mm)": np.nanmedian(b),
+                 f"{nome}/stazioni tutte insieme": np.nansum(b) / np.nansum(a),
+                 f"{nome}/stazioni mediana st.": np.median(rap), f"% stazioni {nome} sopra": 100 * np.mean(rap > 1)}
     print("\nMENSILE per mese dell'anno (mesi-stazione validi)")
     print(pd.DataFrame(pm).T.round(2).to_string())
 
 
 def stampa_stazioni_estreme(ps, celle, nome, scala, n=10):
-    """Le n stazioni con rapporto rif/ARSIAL piu' basso e piu' alto, con il peso sul totale ARSIAL."""
+    """Le n stazioni con rapporto rif/stazioni piu' basso e piu' alto, con il peso sul totale delle stazioni."""
     ps = ps.merge(celle[["cod_st", "dislivello"]], on="cod_st", how="left")
-    ps["peso_su_ARSIAL_%"] = 100 * ps["ARSIAL"] / ps["ARSIAL"].sum()
-    print(f"\n{scala.upper()}: {n} stazioni con rapporto {nome}/ARSIAL piu' basso (stazione molto piu' piovosa di {nome})")
+    ps["peso_su_stazioni_%"] = 100 * ps["stazioni"] / ps["stazioni"].sum()
+    print(f"\n{scala.upper()}: {n} stazioni con rapporto {nome}/stazioni piu' basso (stazione molto piu' piovosa di {nome})")
     print(ps.nsmallest(n, "rapporto").round(2).to_string(index=False))
     print(f"\n... e {n} con rapporto piu' alto")
     print(ps.nlargest(n, "rapporto").round(2).to_string(index=False))
@@ -466,13 +466,13 @@ def scatter_totali(ps, celle, nome, periodi_anno):
     differenze tra stazioni. Colore = |dislivello|, etichette = codici delle 5 stazioni a rapporto piu' basso e piu' alto."""
     from scipy.stats import theilslopes
     ps = ps.merge(celle[["cod_st", "dislivello"]], on="cod_st", how="left")
-    xa = ps["ARSIAL"] * periodi_anno / ps["periodi"]
+    xa = ps["stazioni"] * periodi_anno / ps["periodi"]
     xe = ps[nome] * periodi_anno / ps["periodi"]
     pend, interc = np.polyfit(xa, xe, 1)
     ts = theilslopes(xe, xa)
     print(f"\nTOTALI PER STAZIONE (mm/anno, {len(ps)} stazioni)")
     print(f"pendenza OLS {pend:.2f}; Theil-Sen {ts.slope:.2f} (IC 95% {ts.low_slope:.2f}-{ts.high_slope:.2f})")
-    print(f"variabilita' tra stazioni (dev. std / media): ARSIAL {xa.std() / xa.mean():.2f}, {nome} {xe.std() / xe.mean():.2f}")
+    print(f"variabilita' tra stazioni (dev. std / media): stazioni {xa.std() / xa.mean():.2f}, {nome} {xe.std() / xe.mean():.2f}")
 
     mappa = plt.get_cmap("viridis").copy(); mappa.set_bad("lightgrey")      # stazioni senza coordinate
     fig, ax = plt.subplots(figsize=(6.5, 5.5))
@@ -484,7 +484,7 @@ def scatter_totali(ps, celle, nome, periodi_anno):
     ax.plot(lim, ts.intercept + ts.slope * lim, color="tab:red", lw=1, ls="--", label=f"Theil-Sen, pendenza {ts.slope:.2f}")
     for i in pd.concat([ps.nsmallest(5, "rapporto"), ps.nlargest(5, "rapporto")]).index:
         ax.annotate(int(ps.loc[i, "cod_st"]), (xa[i], xe[i]), fontsize=7, xytext=(3, 3), textcoords="offset points")
-    ax.set(xlim=lim, ylim=lim, aspect="equal", xlabel="ARSIAL (mm/anno)", ylabel=f"{nome}, stessi periodi (mm/anno)",
+    ax.set(xlim=lim, ylim=lim, aspect="equal", xlabel="stazioni (mm/anno)", ylabel=f"{nome}, stessi periodi (mm/anno)",
            title="pioggia: totali per stazione")
     ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.tight_layout()
@@ -499,11 +499,11 @@ def tabelle_mese_anno(mesi, om, sm, nome):
     for i in range(len(mesi)):
         a, b = om[i][ok[i]], sm[i][ok[i]]
         if len(a):
-            righe.append({"anno": anno[i], "mese": mese[i], f"{nome}/ARSIAL": b.sum() / a.sum(),
+            righe.append({"anno": anno[i], "mese": mese[i], f"{nome}/stazioni": b.sum() / a.sum(),
                           f"% stazioni {nome} sopra": 100 * np.mean(b > a),
-                          "ARSIAL mediana (mm)": np.median(a), f"{nome} mediana (mm)": np.median(b)})
+                          "stazioni mediana (mm)": np.median(a), f"{nome} mediana (mm)": np.median(b)})
     per_anno = pd.DataFrame(righe)
-    for col, cifre in ((f"{nome}/ARSIAL", 2), (f"% stazioni {nome} sopra", 0), ("ARSIAL mediana (mm)", 1),
+    for col, cifre in ((f"{nome}/stazioni", 2), (f"% stazioni {nome} sopra", 0), ("stazioni mediana (mm)", 1),
                        (f"{nome} mediana (mm)", 1)):
         print(f"\nMESE x ANNO: {col} (tutte le stazioni con il mese valido)")
         print(per_anno.pivot(index="mese", columns="anno", values=col).round(cifre).to_string())

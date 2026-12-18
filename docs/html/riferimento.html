@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Riferimento delle funzioni · Guida ARSIAL</title>
+<title>Riferimento delle funzioni · Guida AgroMetScan</title>
 <link rel="stylesheet" href="assets/stile.css">
 </head>
 <body>
@@ -22,6 +22,8 @@
 <p>Importa i grezzi e scrive i <code>meteo_&lt;anno&gt;.nc</code>. Senza <code>anni</code> salta gli anni già presenti; gli anni indicati si rifanno sempre. Ritorna la lista degli anni processati. <a href="importare.html">Guida</a></p></div>
 <div class="funz"><code class="firma">importa_anno(anno, dir_grezzi=None, dir_dati=None)</code>
 <p>Importa un anno e sovrascrive il suo <code>.nc</code>. Ritorna il percorso del file.</p></div>
+<div class="funz"><code class="firma">leggi_siarl(cartella)</code>
+<p>Legge una cartella-anno nel formato di consegna ARSIAL (SIARL) senza scrivere nulla. Ritorna <code>(misure, siti)</code>: i record con l'ora di inizio e i metadati delle stazioni. La usa <code>importa_anno</code>.</p></div>
 <div class="funz"><code class="firma">anni_disponibili(dir_dati=None)</code>
 <p>Lista degli anni che hanno già il <code>.nc</code>.</p></div>
 <div class="funz"><code class="firma">carica_cubo(anni=None, dir_dati=None)</code>
@@ -31,7 +33,7 @@
 <div class="funz"><code class="firma">Cubo.estrai(variabile, stazioni=None, inizio=None, fine=None)</code>
 <p>Serie <code>(ore, stazioni)</code> <code>float32</code> di una variabile; <code>fine</code> esclusa. <a href="esplorare.html#estrarre-una-variabile">Guida</a></p></div>
 <div class="funz"><code class="firma">Cubo.indice_stazione(stazioni=None)</code>
-<p>Posizioni nel cubo dei codici stazione ARSIAL indicati (tutte se <code>None</code>).</p></div>
+<p>Posizioni nel cubo dei codici stazione indicati (tutte se <code>None</code>).</p></div>
 <div class="funz"><code class="firma">Cubo.indice_variabile(nome)</code>
 <p>Posizione della variabile nel cubo; errore se il nome non c'è.</p></div>
 <div class="funz"><code class="firma">Cubo.mappa_stazioni(**kw)</code>

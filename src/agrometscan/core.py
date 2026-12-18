@@ -12,7 +12,7 @@ class Cubo:
         tempi        : datetime64 (T,), asse orario regolare. Timestamp = INIZIO dell'ora:
                        il valore delle 14:00 e' quello dell'intervallo 14:00-15:00
         variabili    : sequenza di nomi (V,)
-        cod_stazione : sequenza (S,) dei codici NATIVI Arsial delle stazioni
+        cod_stazione : sequenza (S,) dei codici NATIVI delle stazioni
                        (non posizioni 0..S-1: per quelle vedi indice_stazione)
         meta         : dict {'lat':(S,), 'lon':(S,), 'alt':(S,)} opzionale
         attributi    : dict di informazioni accessorie (provincia, anni, ...)
@@ -45,7 +45,7 @@ class Cubo:
             raise KeyError(f"Variabile '{nome}' assente nel cubo") from None
 
     def indice_stazione(self, stazioni=None):
-        """Posizione (0..S-1) nel cubo dei codici stazione Arsial indicati."""
+        """Posizione (0..S-1) nel cubo dei codici stazione indicati."""
         if stazioni is None:
             return np.arange(len(self.cod_stazione))
         stazioni = np.atleast_1d(stazioni)
@@ -99,7 +99,7 @@ class Cubo:
         si contano solo le stazioni che hanno almeno un dato. Con titolo= si sostituisce.
 
         variabile       : nome della variabile (deve essere in SPECIFICHE)
-        stazioni        : lista di codici stazione Arsial; None = tutte
+        stazioni        : lista di codici stazione; None = tutte
         unisci_stazioni : True = un solo grafico con le stazioni unite (pooling);
                           False = una figura per stazione, al massimo 5 (vedi forza_plot)
         forza_plot      : con unisci_stazioni=False e piu' di 5 stazioni, True fa una figura per

@@ -20,11 +20,11 @@ MESI = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "N
 
 def plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=True,
                         margine=0.2, dimensione_font=7, punti=True):
-    """Mappa della regione con le stazioni Arsial (punti rossi) e il loro codice.
+    """Mappa della regione con le stazioni (punti rossi) e il loro codice.
 
     cubo            : Cubo da cui leggere codici e coordinate (cubo.meta['lat'], ['lon'])
     shapefile       : percorso di un .shp in EPSG:4326 (default: lazio.shp della libreria)
-    stazioni        : lista dei codici stazione Arsial da mappare; None = tutte
+    stazioni        : lista dei codici stazione da mappare; None = tutte
     ax              : assi matplotlib su cui disegnare; None = crea una nuova figura
     etichette       : True scrive accanto a ogni punto il codice stazione
     margine         : gradi di spazio attorno al contorno della regione
@@ -71,7 +71,7 @@ def plot_mappa_stazioni(cubo, shapefile=None, stazioni=None, ax=None, etichette=
     ax.grid(linewidth=0.3, color="0.6", linestyle=":")
     ax.set_xlabel("Longitudine [°E]")
     ax.set_ylabel("Latitudine [°N]")
-    ax.set_title(f"Stazioni Arsial (n={len(codici)})")
+    ax.set_title(f"Stazioni (n={len(codici)})")
     return fig
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Il cubo · Guida ARSIAL</title>
+<title>Il cubo · Guida AgroMetScan</title>
 <link rel="stylesheet" href="assets/stile.css">
 </head>
 <body>
@@ -34,7 +34,7 @@ ams.anni_disponibili()                      # anni che hanno già il .nc</code><
 <tr><td><code>cubo.dati</code></td><td><code>(T, V, S)</code></td><td>I valori, <code>float32</code>. <b>Il dato mancante è <code>NaN</code>.</b></td></tr>
 <tr><td><code>cubo.tempi</code></td><td><code>(T,)</code></td><td>Date e ore (<code>datetime64</code>), orarie e regolari, inizio ora, UTC.</td></tr>
 <tr><td><code>cubo.variabili</code></td><td>lista di V nomi</td><td>Nomi ufficiali ARSIAL delle variabili.</td></tr>
-<tr><td><code>cubo.cod_stazione</code></td><td><code>(S,)</code></td><td>Codici ARSIAL delle stazioni (38, 39, 40…).</td></tr>
+<tr><td><code>cubo.cod_stazione</code></td><td><code>(S,)</code></td><td>Codici delle stazioni (38, 39, 40…).</td></tr>
 <tr><td><code>cubo.meta['lat']</code>, <code>['lon']</code>, <code>['alt']</code></td><td><code>(S,)</code></td><td>Latitudine, longitudine, altitudine.</td></tr>
 <tr><td><code>cubo.attributi['provincia']</code></td><td><code>(S,)</code></td><td>Provincia di ogni stazione.</td></tr>
 <tr><td><code>cubo.attributi['anni']</code></td><td>lista</td><td>Anni caricati.</td></tr>
@@ -59,7 +59,7 @@ cubo.indice_variabile("Precipitazione oraria")  # posizione della variabile</cod
 cubo.attributi.keys()    # dict_keys(['provincia', 'anni'])</code></pre>
 <p>Gli array per stazione (<code>cod_stazione</code>, <code>lat</code>, <code>lon</code>, <code>alt</code>, <code>provincia</code>) hanno tutti lo stesso ordine: si ricava la posizione <code>idx</code> dal codice e la si usa su ognuno.</p>
 <div class="box esempio"><b>Esempio</b><p>Ispezionare la stazione con codice 59:</p>
-<pre><code>idx = cubo.indice_stazione(59)[0]    # dal codice ARSIAL alla posizione nel cubo
+<pre><code>idx = cubo.indice_stazione(59)[0]    # dal codice stazione alla posizione nel cubo
 
 cod_stazione = cubo.cod_stazione[idx]
 provincia_stazione = cubo.attributi["provincia"][idx]

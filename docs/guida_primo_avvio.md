@@ -1,4 +1,4 @@
-# ARSIAL – Guida al primo avvio
+# AgroMetScan – Guida al primo avvio
 
 Questa guida spiega come iniziare a usare la libreria `agrometscan`: come indicare dove sono i dati, come importarli, cosa contiene il cubo e come guardarci dentro.
 
@@ -134,7 +134,7 @@ cubo
 | `cubo.dati` | `(T, V, S)` | I valori. Tipo `float32`. **Il dato mancante è `NaN`.** |
 | `cubo.tempi` | `(T,)` | Date e ore (`datetime64`), orarie e regolari, inizio ora, UTC. |
 | `cubo.variabili` | lista di `V` nomi | I nomi ufficiali ARSIAL delle variabili. |
-| `cubo.cod_stazione` | `(S,)` | I codici ARSIAL delle stazioni (es. 38, 39, 40...). |
+| `cubo.cod_stazione` | `(S,)` | I codici delle stazioni (es. 38, 39, 40...). |
 | `cubo.meta['lat']`, `['lon']`, `['alt']` | `(S,)` | Latitudine, longitudine, altitudine di ogni stazione. |
 | `cubo.attributi['provincia']` | `(S,)` | Provincia di ogni stazione. |
 | `cubo.attributi['anni']` | lista | Anni caricati. |
@@ -151,11 +151,11 @@ cubo.meta['lat'].shape     # (S,)
 
 ### I codici stazione non sono posizioni
 
-`cubo.cod_stazione[0]` è il codice ARSIAL della prima stazione (nel nostro caso 38). Il codice 38 non è la posizione 38.
+`cubo.cod_stazione[0]` è il codice della prima stazione (nel nostro caso 38). Il codice 38 non è la posizione 38.
 Per passare dal codice alla posizione si usa:
 
 ```python
-cubo.cod_stazione[0]          # 38: codice ARSIAL della stazione in posizione 0
+cubo.cod_stazione[0]          # 38: codice della stazione in posizione 0
 cubo.indice_stazione(38)      # array([0]): la stazione 38 è in posizione 0
 ```
 
@@ -298,7 +298,7 @@ I dettagli sono in `docs/html/qualita-strumenti.html`.
 | `Cubo mancante: .../meteo_2024.nc` | Esegui `ams.importa_anno(2024)` (o `ams.setup_data()`). |
 | `... rifallo con ams.importa_anno(...)` | Il `.nc` è vecchio. Rifai gli anni: `ams.setup_data(sovrascrivi=True)`. |
 | `Variabile '...' assente nel cubo` | Il nome deve essere uguale a quello ufficiale: copia da `cubo.variabili`. |
-| `Stazione ... assente nel cubo` | Usa il codice ARSIAL (vedi `cubo.cod_stazione`), non la posizione. |
+| `Stazione ... assente nel cubo` | Usa il codice stazione (vedi `cubo.cod_stazione`), non la posizione. |
 | `ATTENZIONE ... record con flag 99 MA con dato` | Durante l'import: alcuni dati hanno il flag di assente ma un valore. Segnalalo: va controllato. |
 
 ## 10. Riassunto: i comandi essenziali

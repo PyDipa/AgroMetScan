@@ -60,7 +60,7 @@ def imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None) -> dict
     """scrive config.json e crea la cartella dei dati
     Usato una sola volta all'inizio di tutto
 
-    grezzi  : cartella con sottocartelle per anno (es. /dati/arsial/ con dentro 2020/, 2021/, ...)
+    grezzi  : cartella con sottocartelle per anno (es. /dati/grezzi/ con dentro 2020/, 2021/, ...)
     dati    : cartella dove scrivere i cubi .nc (viene creata se non esiste)
     esterni : cartella dei dati esterni (istat/, precipitazione/, confini/)
     analisi : cartella dei risultati (mappe, report html, tabelle)
@@ -82,11 +82,79 @@ def imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None) -> dict
 
 
 # ======================================================================
+# LETTURA DEI GREZZI NEL FORMATO SIARL
+# ======================================================================
+
+def leggi_siarl(cartella) -> tuple:
+    """Legge una cartella-anno nel formato di consegna ARSIAL (SIARL, Servizio Integrato Agrometeorologico
+    della Regione Lazio): MASE_L1_GRAN_*.csv (grandezze), MASE_L1_SITI_*.csv (stazioni) e *.txt (misure).
+
+    Tutto cio' che dipende dal formato sta qui. Ritorna due DataFrame:
+      misure : una riga per record, solo le variabili del catalogo; colonne cod_st, timestamp (INIZIO ora, UTC),
+               var_name, misura (NaN = assente), piu' var e flag originali
+      siti   : indice = codice stazione; colonne lat, lon, alt, provincia
+    """
+    cartella = Path(cartella)
+
+    # ==================================================================
+    # LETTURA METADATA
+    gran_file = sorted(cartella.glob("MASE_L1_GRAN_*.csv"))[-1]
+    siti_file = sorted(cartella.glob("MASE_L1_SITI_*.csv"))[-1]
+    gran = pd.read_csv(gran_file, encoding=_ENC, delimiter=";")
+    siti = pd.read_csv(siti_file, encoding=_ENC, delimiter=";")
+
+    # dizionario codice variabile (4 caratteri) - nome variabile, solo quelle del catalogo
+    gran["Codice"] = gran["Codice"].astype(str).str.zfill(4)
+    gran_sel = gran[gran["Descrizione grandezza"].isin(VARIABILI_CUBO)]
+    var_map = dict(zip(gran_sel["Codice"], gran_sel["Descrizione grandezza"]))
+
+    # ==================================================================
+    # IMPORT DI TUTTI I FILE COI DATI DELL'ANNO
+    all_df = []
+    for file in sorted(cartella.glob("*.txt")):
+        df = pd.read_fwf(file, widths=_FWF_WIDTHS, names=_FWF_NAMES, dtype=str)
+
+        # in Arsial il timestamp e' la FINE dell'ora: sposto di -1 h per avere l'INIZIO
+        df["timestamp"] = pd.to_datetime(df["timestamp"], format="%Y%m%d%H%M") - pd.Timedelta(hours=1)
+        df["misura"]    = pd.to_numeric(df["misura"].str.strip().str.replace(",", ".", regex=False),
+                                        errors="coerce")
+        df["cod_st"]    = df["cod_st"].str.strip().astype(int)
+        df["var"]       = df["var"].str.zfill(4)
+
+        df = df[df["var"].isin(var_map.keys())]
+        all_df.append(df)
+
+    misure = pd.concat(all_df, ignore_index=True)
+    misure["var_name"] = misure["var"].map(var_map)
+
+    # ==================================================================
+    # CHECK FLAG: flag 00 = ok, altrimenti (99) il dato non c'e'.
+    # Qui verifico che dove il flag non e' 00 la misura sia davvero vuota.
+    non_ok   = misure[misure["flag"] != "00"]
+    con_dato = non_ok[non_ok["misura"].notna()]
+    if con_dato.empty:
+        print(f"{cartella.name}: check flag ok -> {len(non_ok)} record con flag 99, tutti senza dato")
+    else:
+        print(f"{cartella.name}: ATTENZIONE {len(con_dato)} record con flag 99 MA con dato. Per stazione:")
+        print(con_dato.groupby("cod_st").size().to_string())
+
+    # ==================================================================
+    # metadati delle stazioni
+    def _num(x):  # '13,21003' -> 13.21003
+        return pd.to_numeric(x.astype(str).str.replace(",", ".", regex=False), errors="coerce")
+
+    m = siti.drop_duplicates("Cod.Stazione").set_index("Cod.Stazione")
+    siti = pd.DataFrame({"lat": _num(m["Latitudine SD"]), "lon": _num(m["Longitudine SD"]),
+                         "alt": _num(m["Altitudine"]), "provincia": m["Provincia"]})
+    return misure, siti
+
+
+# ======================================================================
 # IMPORT DI UN ANNO DAI GREZZI
 # ======================================================================
 
 def importa_anno(anno, dir_grezzi=None, dir_dati=None) -> Path:
-    """Legge i grezzi di un anno e scrive dir_dati/meteo_<anno>.nc.
+    """Legge i grezzi di un anno (leggi_siarl) e scrive dir_dati/meteo_<anno>.nc.
 
     Sovrascrive sempre il .nc se gia' esiste.
 
@@ -104,47 +172,7 @@ def importa_anno(anno, dir_grezzi=None, dir_dati=None) -> Path:
         raise FileNotFoundError(f"Cartella grezzi non trovata: {path}")
     dir_dati.mkdir(parents=True, exist_ok=True)
 
-    # ==================================================================
-    # LETTURA METADATA
-    gran_file = sorted(path.glob("MASE_L1_GRAN_*.csv"))[-1]
-    siti_file = sorted(path.glob("MASE_L1_SITI_*.csv"))[-1]
-    gran = pd.read_csv(gran_file, encoding=_ENC, delimiter=";")
-    siti = pd.read_csv(siti_file, encoding=_ENC, delimiter=";")
-
-    # dizionario codice variabile (4 caratteri) - nome variabile, solo quelle del catalogo
-    gran["Codice"] = gran["Codice"].astype(str).str.zfill(4)
-    gran_sel = gran[gran["Descrizione grandezza"].isin(VARIABILI_CUBO)]
-    var_map = dict(zip(gran_sel["Codice"], gran_sel["Descrizione grandezza"]))
-
-    # ==================================================================
-    # IMPORT DI TUTTI I FILE COI DATI DELL'ANNO
-    all_df = []
-    for file in sorted(path.glob("*.txt")):
-        df = pd.read_fwf(file, widths=_FWF_WIDTHS, names=_FWF_NAMES, dtype=str)
-
-        # in Arsial il timestamp e' la FINE dell'ora: sposto di -1 h per avere l'INIZIO
-        df["timestamp"] = pd.to_datetime(df["timestamp"], format="%Y%m%d%H%M") - pd.Timedelta(hours=1)
-        df["misura"]    = pd.to_numeric(df["misura"].str.strip().str.replace(",", ".", regex=False),
-                                        errors="coerce")
-        df["cod_st"]    = df["cod_st"].str.strip().astype(int)
-        df["var"]       = df["var"].str.zfill(4)
-
-        df = df[df["var"].isin(var_map.keys())]
-        all_df.append(df)
-
-    master = pd.concat(all_df, ignore_index=True)
-    master["var_name"] = master["var"].map(var_map)
-
-    # ==================================================================
-    # CHECK FLAG: flag 00 = ok, altrimenti (99) il dato non c'e'.
-    # Qui verifico che dove il flag non e' 00 la misura sia davvero vuota.
-    non_ok   = master[master["flag"] != "00"]
-    con_dato = non_ok[non_ok["misura"].notna()]
-    if con_dato.empty:
-        print(f"{anno}: check flag ok -> {len(non_ok)} record con flag 99, tutti senza dato")
-    else:
-        print(f"{anno}: ATTENZIONE {len(con_dato)} record con flag 99 MA con dato. Per stazione:")
-        print(con_dato.groupby("cod_st").size().to_string())
+    master, siti = leggi_siarl(path)
 
     # ==================================================================
     # assi del cubo: tempo orario regolare, stazioni trovate, variabili del catalogo
@@ -168,14 +196,9 @@ def importa_anno(anno, dir_grezzi=None, dir_dati=None) -> Path:
 
     # ==================================================================
     # metadati stazioni allineati all'asse stazioni del cubo
-    def _num(x):  # '13,21003' -> 13.21003
-        return pd.to_numeric(x.astype(str).str.replace(",", ".", regex=False), errors="coerce")
-
-    m = siti.drop_duplicates("Cod.Stazione").set_index("Cod.Stazione").reindex(stazioni)
-    lat  = _num(m["Latitudine SD"]).to_numpy()
-    lon  = _num(m["Longitudine SD"]).to_numpy()
-    alt  = _num(m["Altitudine"]).to_numpy()
-    prov = m["Provincia"].fillna("").astype(str).to_numpy()
+    m = siti.reindex(stazioni)
+    lat, lon, alt = (m[c].to_numpy() for c in ("lat", "lon", "alt"))
+    prov = m["provincia"].fillna("").astype(str).to_numpy()
 
     # ==================================================================
     # zeri notturni di radiazione ed eliofania (fisica, non stima) PRIMA dell'ETo, che li usa

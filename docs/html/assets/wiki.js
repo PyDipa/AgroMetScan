@@ -1,4 +1,4 @@
-/* Navigazione della guida ARSIAL.
+/* Navigazione della guida AgroMetScan.
    Per aggiungere una pagina: una riga in PAGINE (file, titolo, sezione, parole per la ricerca)
    e un file .html con la stessa struttura delle altre (nav.wiki vuoto, main, aside.toc). */
 const PAGINE = [
@@ -34,7 +34,7 @@ const PAGINE = [
   const toc = document.querySelector('aside.toc');
 
   // --- barra laterale -------------------------------------------------------
-  let html = '<a class="marchio" href="index.html">Libreria ARSIAL</a><div class="marchio-sub">Guida d\'uso</div>' +
+  let html = '<a class="marchio" href="index.html">AgroMetScan</a><div class="marchio-sub">Guida d\'uso</div>' +
     '<button class="apri" type="button" aria-expanded="false">Menu</button>' +
     '<input class="cerca" type="search" placeholder="Cerca (es. aggrega, SPI)…" aria-label="Cerca nella guida">' +
     '<ul class="risultati"></ul><div class="voci">';

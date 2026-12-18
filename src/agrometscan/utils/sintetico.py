@@ -1,4 +1,4 @@
-"""Cubo semisintetico: meteo ERA5-Land (dati pubblici) nel formato dei cubi ARSIAL, con buchi noti.
+"""Cubo semisintetico: meteo ERA5-Land (dati pubblici) nel formato dei cubi della libreria, con buchi noti.
 
 Serve a sviluppare e provare la libreria senza usare i dati delle stazioni:
 

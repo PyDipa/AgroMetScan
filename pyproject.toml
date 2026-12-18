@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agrometscan"
 version = "0.1.0"
-description = "A Python package to manage and valorize data from ARSIAL agrometeorological stations (Lazio, Italy)"
+description = "Read, organise and quality-check hourly data from agrometeorological station networks"
 authors = [
   { name = "Arianna Di Paola" },
 ]
@@ -42,9 +42,9 @@ gui = ["PyQt6>=6.5"]
 html = ["pyyaml>=6.0", "jinja2>=3.1", "plotly>=5.20"]
 
 #[project.urls]
-#Homepage = "https://github.com/PyDipa/ARSIAL"
-#Repository = "https://github.com/PyDipa/ARSIAL"
-#Documentation = "https://github.com/PyDipa/ARSIAL#readme"
+#Homepage = "https://github.com/PyDipa/AgroMetScan"
+#Repository = "https://github.com/PyDipa/AgroMetScan"
+#Documentation = "https://github.com/PyDipa/AgroMetScan#readme"
 
 [tool.setuptools.package-data]
 "agrometscan.utils" = ["*.mplstyle"]
