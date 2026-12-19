@@ -44,25 +44,14 @@ periodi, pioggia, frac_valida = ams.aggrega(cubo, "Precipitazione oraria", frequ
 I percorsi sono salvati in `config.json`, dentro il pacchetto installato. Per tenerlo altrove, indicare il file nella variabile
 d'ambiente `AGROMETSCAN_CONFIG`.
 
-La guida completa è in `docs/html/index.html` (da aprire nel browser); per cominciare c'è anche `docs/guida_primo_avvio.md`.
+La guida completa è online: <https://pydipa.github.io/AgroMetScan/> (gli stessi file sono in `docs/html/`); per cominciare c'è anche `docs/guida_primo_avvio.md`.
 
 ## Origine del codice
 
-### Il modulo che viene da DroughtScan
+La libreria comprende anche metodi di standardizzazione (SPI, SPEI, z-score) e metodi statistici già sviluppati in precedenza e
+ripresi dalla libreria [DroughtScan](https://github.com/PyDipa/DroughtScan) (GPL-3.0-or-later).
 
-`src/agrometscan/utils/standardizzazione.py` (SPI, SPEI, z-score e verifica del fit) **non è nato in questo progetto**: è un porting da
-[DroughtScan](https://github.com/PyDipa/DroughtScan), libreria preesistente per l'analisi della siccità.
-
-- **File di partenza:** `drought_scan/utils/drought_indices.py` e `drought_scan/utils/statistics.py`.
-- **Autori di DroughtScan:** Arianna Di Paola, Leandro Rocchi, Massimiliano Pasqui.
-- **Licenza:** GPL-3.0-or-later. Per questo tutta AgroMetScan ha la stessa licenza. Gli avvisi originali sono in testa al file.
-- **Cosa resta uguale:** metodo, formule e convenzioni.
-- **Cosa cambia:** solo le funzioni che servono qui, nomi in italiano, calcolo su molte serie insieme.
-- **Da citare:** [10.5281/zenodo.17318415](https://doi.org/10.5281/zenodo.17318415).
-
-### Il resto
-
-Il resto di `src/agrometscan/` è codice nuovo, sviluppato per questo progetto. Alcuni metodi seguono pubblicazioni note: ETo oraria da
+Alcuni metodi seguono pubblicazioni note: ETo oraria da
 FAO-56 (Allen et al., 1998); Fire Weather Index da Van Wagner e Pickett (1985), Forestry Technical Report 33; test SNHT da
 Alexandersson (1986). Il confine del Lazio è un dato di terzi (Istat).
 
