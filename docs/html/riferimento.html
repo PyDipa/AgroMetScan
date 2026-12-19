@@ -18,6 +18,8 @@
 <p>Scrive <code>config.json</code> e crea la cartella dei dati. Si cambiano solo i percorsi indicati. Ritorna il dizionario dei percorsi. <a href="installazione.html">Guida</a></p></div>
 <div class="funz"><code class="firma">leggi_percorsi()</code>
 <p>Dizionario <code>{'grezzi', 'dati', 'esterni', 'analisi'}</code> di <code>Path</code>. Se <code>esterni</code> o <code>analisi</code> non sono impostati, sono cartelle accanto a <code>dati</code>.</p></div>
+<div class="funz"><code class="firma">controlla_file(file, costante)</code>
+<p>Si ferma con un messaggio chiaro se un file di dati esterni non c'è (disco non collegato o cartella spostata). <code>costante</code> è il nome della costante da correggere nello script. Ritorna il percorso.</p></div>
 <div class="funz"><code class="firma">setup_data(dir_grezzi=None, dir_dati=None, anni=None, sovrascrivi=False)</code>
 <p>Importa i grezzi e scrive i <code>meteo_&lt;anno&gt;.nc</code>. Senza <code>anni</code> salta gli anni già presenti; gli anni indicati si rifanno sempre. Ritorna la lista degli anni processati. <a href="importare.html">Guida</a></p></div>
 <div class="funz"><code class="firma">importa_anno(anno, dir_grezzi=None, dir_dati=None)</code>

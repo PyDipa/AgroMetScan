@@ -10,7 +10,7 @@ from .utils.statistics import statistiche_profilo_mensile
 from .utils.plotting import (plot_mappa_stazioni, plot_mappa_disponibilita, plot_mancanti_mensili,
                              plot_tipi_buchi, plot_ora_mese, plot_concentrazione_stazioni, VARIABILI_BUCHI)
 from .utils.hourly_index import eto_fao56_oraria, riempi_notte_con_zero, elevazione_sole
-from .utils.data_io import (imposta_percorsi, leggi_percorsi, setup_data, carica_cubo,
+from .utils.data_io import (imposta_percorsi, leggi_percorsi, controlla_file, setup_data, carica_cubo,
                             importa_anno, leggi_siarl, anni_disponibili)
 from .utils.standardizzazione import (f_gamma, f_pearson3, f_gaussian, standardizza_serie, calendario_mensile,
                                       calendario_annuale, adatta_distribuzione)
@@ -25,7 +25,7 @@ __all__ = [
     "plot_mappa_stazioni", "plot_mappa_disponibilita", "plot_mancanti_mensili", "plot_tipi_buchi",
     "plot_ora_mese", "plot_concentrazione_stazioni", "VARIABILI_BUCHI",
     "eto_fao56_oraria", "riempi_notte_con_zero", "elevazione_sole",
-    "imposta_percorsi", "leggi_percorsi", "setup_data", "carica_cubo", "importa_anno", "leggi_siarl",
+    "imposta_percorsi", "leggi_percorsi", "controlla_file", "setup_data", "carica_cubo", "importa_anno", "leggi_siarl",
     "anni_disponibili", "crea_cubo_sintetico",
     "f_gamma", "f_pearson3", "f_gaussian", "standardizza_serie", "calendario_mensile", "calendario_annuale",
     "adatta_distribuzione", "pesi_poligoni", "media_su_poligoni",

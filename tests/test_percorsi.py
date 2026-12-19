@@ -43,3 +43,11 @@ def test_le_variabili_d_ambiente_non_finiscono_in_config(config, tmp_path, monke
     monkeypatch.setenv("AGROMETSCAN_DATA", str(tmp_path / "container"))
     data_io.imposta_percorsi(grezzi=tmp_path / "g")
     assert json.loads(config.read_text())["dati"] is None
+
+
+def test_controlla_file_dice_cosa_correggere(tmp_path):
+    file = tmp_path / "2000.nc"
+    with pytest.raises(FileNotFoundError, match="DIR_ERA5"):
+        data_io.controlla_file(file, "DIR_ERA5")
+    file.touch()
+    assert data_io.controlla_file(file, "DIR_ERA5") == file

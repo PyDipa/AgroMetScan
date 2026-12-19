@@ -94,6 +94,18 @@ def imposta_percorsi(grezzi=None, dati=None, esterni=None, analisi=None) -> dict
 # LETTURA DEI GREZZI NEL FORMATO SIARL
 # ======================================================================
 
+def controlla_file(file, costante) -> Path:
+    """Si ferma con un messaggio chiaro se `file` non c'e' (disco non collegato o cartella spostata).
+    costante: nome della costante da correggere nello script, es. 'DIR_ERA5'. Ritorna il percorso."""
+    file = Path(file).expanduser()
+    if not file.exists():
+        raise FileNotFoundError(
+            f"dati non trovati: {file}\n"
+            f"Se stanno su un disco esterno, controllare che sia collegato; altrimenti scrivere la cartella giusta in "
+            f"{costante}, in testa allo script.")
+    return file
+
+
 def leggi_siarl(cartella) -> tuple:
     """Legge una cartella-anno nel formato di consegna ARSIAL (SIARL, Servizio Integrato Agrometeorologico
     della Regione Lazio): MASE_L1_GRAN_*.csv (grandezze), MASE_L1_SITI_*.csv (stazioni) e *.txt (misure).
