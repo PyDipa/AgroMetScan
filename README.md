@@ -3,8 +3,6 @@
 Libreria Python per leggere, organizzare e controllare i dati orari di una rete di stazioni agrometeorologiche.
 È nata per la rete ARSIAL del Lazio e ne legge il formato di consegna.
 
-> **Bozza.** I punti segnati con **[DA COMPLETARE]** vanno chiusi prima della pubblicazione.
-
 ## Cosa fa
 
 - importa i file grezzi e li organizza in un cubo (tempo, variabile, stazione), salvato in un file NetCDF per anno;
@@ -72,7 +70,8 @@ Alexandersson (1986). Il confine del Lazio è un dato di terzi (Istat).
 
 `src/agrometscan/shapefiles/lazio.*` contiene il confine della regione.
 
-- **Fonte:** Istat, *Confini delle unità amministrative a fini statistici*, versione del **[DA COMPLETARE: anno dei confini Istat]**,
+- **Fonte:** Istat, *Confini delle unità amministrative a fini statistici*, versione al 1° gennaio 2022
+  (il confine del Lazio è identico in quelle del 2021 e del 2023),
   <https://www.istat.it/classificazione/confini-delle-unita-amministrative-a-fini-statistici/>.
 - **Licenza:** [Creative Commons Attribuzione 4.0](https://creativecommons.org/licenses/by/4.0/deed.it)
   ([note legali Istat](https://www.istat.it/note-legali/)). Non segue la licenza del codice.
@@ -80,17 +79,14 @@ Alexandersson (1986). Il confine del Lazio è un dato di terzi (Istat).
 
 ## Autori e contesto
 
-Autrice: Arianna Di Paola, Consiglio Nazionale delle Ricerche, Istituto per la BioEconomia (CNR-IBE).
-
-> **[DA COMPLETARE: altri autori, ORCID]**
+Autrice: Arianna Di Paola ([ORCID 0000-0001-9050-4787](https://orcid.org/0000-0001-9050-4787)), Consiglio Nazionale delle
+Ricerche, Istituto per la BioEconomia (CNR-IBE).
 
 Accordo Operativo ARSIAL – CNR-IBE (2026), nell'ambito dell'Accordo Quadro CNR–ARSIAL.
 
 ## Licenza
 
 Copyright (C) 2026 CNR-IBE e ARSIAL. Autrice: Arianna Di Paola.
-
-> **TODO: titolarità del copyright da confermare con l'ufficio TT del CNR.**
 
 AgroMetScan è software libero, distribuito con licenza [GNU GPL, versione 3 o successiva](LICENSE) (`GPL-3.0-or-later`), senza
 alcuna garanzia. I confini del Lazio hanno la loro licenza, indicata sopra.

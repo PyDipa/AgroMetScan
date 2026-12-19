@@ -27,7 +27,6 @@ dependencies = [
   "geopandas>=1.0",
   "scipy>=1.11",
   "platformdirs>=3"
-  # "droughtscan @ git+https://github.com/<utente>/<repo>.git",  # da completare
 ]
 
 [project.optional-dependencies]
@@ -41,10 +40,10 @@ analysis = [
 gui = ["PyQt6>=6.5"]
 html = ["pyyaml>=6.0", "jinja2>=3.1", "plotly>=5.20"]
 
-#[project.urls]
-#Homepage = "https://github.com/PyDipa/AgroMetScan"
-#Repository = "https://github.com/PyDipa/AgroMetScan"
-#Documentation = "https://github.com/PyDipa/AgroMetScan#readme"
+[project.urls]
+Homepage = "https://github.com/PyDipa/AgroMetScan"
+Repository = "https://github.com/PyDipa/AgroMetScan"
+Documentation = "https://github.com/PyDipa/AgroMetScan#readme"
 
 [tool.setuptools.package-data]
 "agrometscan.utils" = ["*.mplstyle"]
