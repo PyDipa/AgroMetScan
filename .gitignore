@@ -15,3 +15,6 @@ __pycache__/
 .idea/
 .claude/
 .DS_Store
+
+# Script personale: resta solo sul Mac
+/developments.py
